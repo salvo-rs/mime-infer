@@ -1,6 +1,21 @@
 use mime_infer::from_ext;
 
 const UPDATED_MAPPINGS: &[(&str, &[&str])] = &[
+    // Registration: https://www.iana.org/assignments/media-types/application/vnd.debian.binary-package
+    (
+        "deb",
+        &[
+            "application/vnd.debian.binary-package",
+            "application/x-debian-package",
+        ],
+    ),
+    (
+        "udeb",
+        &[
+            "application/vnd.debian.binary-package",
+            "application/x-debian-package",
+        ],
+    ),
     // RFC 9239: https://www.rfc-editor.org/rfc/rfc9239.html#section-6.1.1
     ("js", &["text/javascript", "application/javascript"]),
     ("jsm", &["text/javascript", "application/javascript"]),
