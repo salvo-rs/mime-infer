@@ -7,7 +7,7 @@ include!(concat!(env!("OUT_DIR"), "/mime_types_generated.rs"));
 #[derive(Copy, Clone)]
 struct TopLevelExts {
     extensions: &'static [&'static str],
-    subs: &'static [(UniCase<&'static str>, (usize, usize))],
+    subs: &'static [(UniCase<&'static str>, (u16, u16))],
 }
 
 pub fn get_mime_types(ext: &str) -> Option<&'static [&'static str]> {
@@ -27,7 +27,7 @@ pub fn get_extensions(toplevel: &str, sublevel: &str) -> Option<&'static [&'stat
     }
 
     let sub = map_lookup(top.subs, UniCase::ascii(sublevel))?;
-    Some(&EXTS[sub.0..sub.1])
+    Some(&EXTS[usize::from(sub.0)..usize::from(sub.1)])
 }
 
 fn map_lookup<K, V>(map: &'static [(K, V)], key: UniCase<&str>) -> Option<V>
