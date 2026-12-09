@@ -11,7 +11,7 @@ struct TopLevelExts {
 }
 
 pub fn get_mime_types(ext: &str) -> Option<&'static [&'static str]> {
-    map_lookup(MIME_TYPES, ext)
+    map_lookup(MIME_TYPES, UniCase::new(ext))
 }
 
 #[cfg(feature = "rev-map")]
@@ -20,22 +20,22 @@ pub fn get_extensions(toplevel: &str, sublevel: &str) -> Option<&'static [&'stat
         return Some(ALL_EXTS);
     }
 
-    let top = map_lookup(REV_MAPPINGS, toplevel)?;
+    let top = map_lookup(REV_MAPPINGS, UniCase::ascii(toplevel))?;
 
     if sublevel == "*" {
         return Some(top.extensions);
     }
 
-    let sub = map_lookup(top.subs, sublevel)?;
+    let sub = map_lookup(top.subs, UniCase::ascii(sublevel))?;
     Some(&EXTS[sub.0..sub.1])
 }
 
-fn map_lookup<K, V>(map: &'static [(K, V)], key: &str) -> Option<V>
+fn map_lookup<K, V>(map: &'static [(K, V)], key: UniCase<&str>) -> Option<V>
 where
     K: Copy + Into<UniCase<&'static str>>,
     V: Copy,
 {
-    map.binary_search_by_key(&UniCase::new(key), |(k, _)| (*k).into())
+    map.binary_search_by_key(&key, |(k, _)| (*k).into())
         .ok()
         .map(|i| map[i].1)
 }
