@@ -118,7 +118,8 @@ fn build_rev_map<W: Write>(out: &mut W) {
         for (sub, sub_exts) in subs {
             let sub_start = exts.len();
             exts.extend(sub_exts);
-            let sub_end = exts.len();
+            let sub_end =
+                u16::try_from(exts.len()).expect("reverse extension table exceeds u16 offsets");
 
             sub_map.entry(sub, format!("({}, {})", sub_start, sub_end));
         }
@@ -180,7 +181,8 @@ fn build_rev_map<W: Write>(out: &mut W) {
         for (sub, sub_exts) in subs {
             let sub_start = exts.len();
             exts.extend(sub_exts);
-            let sub_end = exts.len();
+            let sub_end =
+                u16::try_from(exts.len()).expect("reverse extension table exceeds u16 offsets");
 
             write!(
                 sub_map,
