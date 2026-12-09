@@ -2,7 +2,7 @@ use std::env;
 use std::fs::File;
 use std::io::BufWriter;
 use std::io::Write;
-use std::path::{self, Path};
+use std::path::Path;
 
 #[cfg(feature = "rev-map")]
 use std::collections::{BTreeMap, BTreeSet};
@@ -25,8 +25,7 @@ fn main() {
     println!("cargo:rerun-if-changed=src/mime_types.rs");
 
     let out_dir = env::var("OUT_DIR").unwrap();
-    let mime_types_generated_filename = "mime_types_generated.rs";
-    let dest_path = Path::new(&out_dir).join(mime_types_generated_filename);
+    let dest_path = Path::new(&out_dir).join("mime_types_generated.rs");
     let mut outfile = BufWriter::new(File::create(&dest_path).unwrap());
 
     // Unicode case folding emits at least one scalar per input scalar, and an
@@ -68,12 +67,6 @@ fn main() {
         )
         .unwrap();
     }
-
-    println!(
-        "cargo:rustc-env=MIME_TYPES_GENERATED_PATH={separator}{filename}",
-        separator = path::MAIN_SEPARATOR,
-        filename = mime_types_generated_filename,
-    );
 
     #[cfg(feature = "phf-map")]
     build_forward_map(&mut outfile);
