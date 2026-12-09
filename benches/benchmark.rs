@@ -21,6 +21,51 @@ fn from_ext_lowercase_raw(bencher: Bencher) {
 }
 
 #[divan::bench]
+fn from_ext_shuffled_raw(bencher: Bencher) {
+    let mut extensions: Vec<_> = MIME_TYPES.iter().map(|&(ext, _)| ext).collect();
+    // Fixed-seed Fisher-Yates shuffle outside the timer for reproducible access order.
+    let mut state = 42u32;
+    for i in (1..extensions.len()).rev() {
+        state = state.wrapping_mul(1664525).wrapping_add(1013904223);
+        let j = (u64::from(state) * (i as u64 + 1)) >> 32;
+        extensions.swap(i, j as usize);
+    }
+    bencher
+        .counter(ItemsCount::new(extensions.len()))
+        .bench(|| {
+            for &ext in &extensions {
+                black_box(from_ext(black_box(ext)).first_raw());
+            }
+        });
+}
+
+// Each batch represents one request per path, with no assumed traffic weighting.
+#[divan::bench(args = ["web", "fallback"], sample_size = 128)]
+fn from_path_parsed(bencher: Bencher, group: &str) {
+    let paths: &[&str] = match group {
+        "web" => &[
+            "index.html",
+            "app.js",
+            "site.css",
+            "logo.png",
+            "photo.webp",
+            "icon.svg",
+            "font.woff2",
+            "data.json",
+            "favicon.ico",
+            "app.js.map",
+        ],
+        "fallback" => &["photo.webp", "favicon.ico", "module.wasm", "image.avif"],
+        _ => unreachable!(),
+    };
+    bencher.counter(ItemsCount::new(paths.len())).bench(|| {
+        for &path in paths {
+            black_box(from_path(black_box(path)).first());
+        }
+    });
+}
+
+#[divan::bench]
 fn from_ext_uppercase_raw(bencher: Bencher) {
     // Prepare all strings before entering the measured closure, matching the
     // lowercase benchmark's scope: lookup only, without conversion/allocation.
@@ -90,7 +135,7 @@ fn parsed_iter_nth_back(bencher: Bencher, ext: &str) {
     });
 }
 
-#[divan::bench(args = ["unknown-extension", "", ".txt"])]
+#[divan::bench(args = ["unknown-extension", "", ".txt"], sample_size = 256)]
 fn from_ext_unknown(bencher: Bencher, ext: &str) {
     bencher.counter(ItemsCount::new(1usize)).bench(|| {
         black_box(from_ext(black_box(ext)).first_raw());
@@ -128,7 +173,7 @@ fn from_path_raw(bencher: Bencher) {
 }
 
 #[cfg(feature = "rev-map")]
-#[divan::bench(args = ["text/plain", "application/x-unknown", "text/*", "*/*"])]
+#[divan::bench(args = ["text/plain", "application/x-unknown", "text/*", "*/*"], sample_size = 256)]
 fn reverse_lookup(bencher: Bencher, mime: &str) {
     bencher.counter(ItemsCount::new(1usize)).bench(|| {
         black_box(mime_infer::get_mime_extensions_str(black_box(mime)));

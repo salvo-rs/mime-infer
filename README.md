@@ -71,8 +71,10 @@ feature set, machine, and sampling options when comparing changes. Add
 `--no-default-features` to measure without reverse mappings.
 
 Inputs, including uppercase extensions and file paths, are prepared outside the
-timed closures. Batch benchmarks report the time for a full table pass and an
-item counter for lookup throughput. Separate cases cover parsing, unknown and
+timed closures. Full-table benchmarks use sorted or fixed-seed shuffled order.
+`from_path_parsed` measures batches of ten common web paths or four paths
+that require MIME parsing. Each path has equal weight within its batch.
+Use the item counter for per-lookup throughput. Separate cases cover parsing, unknown and
 Unicode extensions, long inputs, paths, and reverse lookups when enabled.
 Long-input cases use 50 samples with adaptive batch sizes so fast length
 rejections can be measured above the timer's resolution. Each input is allocated
