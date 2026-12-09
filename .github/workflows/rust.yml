@@ -81,7 +81,7 @@ jobs:
         run: python3 -B -m unittest discover -s .github/scripts -p 'test_*.py'
 
       - name: Resolve the minimum supported mime version
-        run: cargo update -p mime --precise 0.3.17
+        run: cargo update -p mime --precise 0.3.18
 
       - name: Check the library for every feature combination
         run: |
