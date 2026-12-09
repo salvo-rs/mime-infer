@@ -60,6 +60,23 @@ mod impl_;
 pub struct MimeInfer(&'static [&'static str]);
 
 impl MimeInfer {
+    /// Construct an empty inference, including in constant expressions.
+    ///
+    /// ```
+    /// use mime_infer::MimeInfer;
+    ///
+    /// const EMPTY: MimeInfer = MimeInfer::empty();
+    /// const _: () = {
+    ///     assert!(EMPTY.is_empty());
+    ///     assert!(EMPTY.len() == 0);
+    ///     assert!(EMPTY.count() == 0);
+    ///     assert!(EMPTY.first_raw().is_none());
+    /// };
+    /// ```
+    pub const fn empty() -> Self {
+        Self(&[])
+    }
+
     /// Infer the MIME type of a file (real or otherwise) with the given extension.
     ///
     /// Pass the extension without its leading dot. A compound extension is looked up as a whole.
@@ -79,10 +96,10 @@ impl MimeInfer {
     /// returned.
     pub fn from_ext(ext: &str) -> MimeInfer {
         if ext.is_empty() || ext.len() > impl_::MAX_EXT_INPUT_BYTES {
-            return MimeInfer(&[]);
+            return Self::empty();
         }
 
-        impl_::get_mime_types(ext).map_or(MimeInfer(&[]), MimeInfer)
+        impl_::get_mime_types(ext).map_or(Self::empty(), MimeInfer)
     }
 
     /// Infer the MIME type of `path` by its extension (as defined by
@@ -116,21 +133,21 @@ impl MimeInfer {
         path.as_ref()
             .extension()
             .and_then(OsStr::to_str)
-            .map_or(MimeInfer(&[]), Self::from_ext)
+            .map_or(Self::empty(), Self::from_ext)
     }
 
     /// `true` if the infer did not return any known mappings for the given path or extension.
-    pub fn is_empty(&self) -> bool {
+    pub const fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
 
     /// Get the number of MIME types in the current inference.
-    pub fn len(&self) -> usize {
+    pub const fn len(&self) -> usize {
         self.0.len()
     }
 
     /// Get the number of MIME types in the current inference.
-    pub fn count(&self) -> usize {
+    pub const fn count(&self) -> usize {
         self.len()
     }
 
@@ -147,7 +164,7 @@ impl MimeInfer {
     /// Get the first inferred Media Type as a string, if applicable.
     ///
     /// See [Note: Ordering](#note-ordering) above.
-    pub fn first_raw(&self) -> Option<&'static str> {
+    pub const fn first_raw(&self) -> Option<&'static str> {
         self.0.first().copied()
     }
 
