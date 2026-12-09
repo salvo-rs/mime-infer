@@ -1,6 +1,6 @@
 use unicase::UniCase;
 
-include!(concat!(env!("OUT_DIR"), env!("MIME_TYPES_GENERATED_PATH")));
+include!(concat!(env!("OUT_DIR"), "/mime_types_generated.rs"));
 
 #[cfg(feature = "rev-map")]
 struct TopLevelExts {
