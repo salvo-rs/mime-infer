@@ -601,6 +601,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("ksp", &["application/vnd.kde.kspread"]),
     ("ktr", &["application/vnd.kahootz"]),
     ("ktx", &["image/ktx"]),
+    ("ktx2", &["image/ktx2"]),
     ("ktz", &["application/vnd.kahootz"]),
     ("kwd", &["application/vnd.kde.kword"]),
     ("kwt", &["application/vnd.kde.kword"]),
