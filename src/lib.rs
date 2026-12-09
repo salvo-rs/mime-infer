@@ -55,7 +55,7 @@ mod impl_;
 /// ### Note: Values Not Stable
 /// The exact Media Types returned in any given infer are not considered to be stable and are often
 /// updated in patch releases in order to reflect the most up-to-date information possible.
-#[derive(Copy, Clone, Debug, Default, PartialEq, Eq)]
+#[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash)]
 // FIXME: change repr when `mime` gains macro/const fn constructor
 pub struct MimeInfer(&'static [&'static str]);
 
