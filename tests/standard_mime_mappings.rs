@@ -49,6 +49,9 @@ const UPDATED_MAPPINGS: &[(&str, &[&str])] = &[
     ("parquet", &["application/vnd.apache.parquet"]),
     // RFC 6922: https://www.rfc-editor.org/rfc/rfc6922.html#section-3
     ("sql", &["application/sql", "application/x-sql"]),
+    // Registration: https://www.iana.org/assignments/media-types/application/vnd.sqlite3
+    ("sqlite", &["application/vnd.sqlite3"]),
+    ("sqlite3", &["application/vnd.sqlite3"]),
     // Registration: https://www.iana.org/assignments/media-types/application/toml
     ("toml", &["application/toml", "text/x-toml"]),
 ];
