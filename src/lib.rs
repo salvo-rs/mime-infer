@@ -415,7 +415,9 @@ pub fn get_mime_type_str(search_ext: &str) -> Option<&'static str> {
 /// Wildcard results contain each extension once, in lexicographic order.
 #[cfg(feature = "rev-map")]
 pub fn get_mime_extensions(mime: &Mime) -> Option<&'static [&'static str]> {
-    get_mime_extensions_str(mime.essence_str())
+    // The essence excludes parameters and retains structured suffixes such as +xml.
+    let (top, sub) = mime.essence_str().split_once('/')?;
+    get_extensions(top, sub)
 }
 
 /// Get a list of known extensions for a MIME type string.
