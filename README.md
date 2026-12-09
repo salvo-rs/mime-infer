@@ -90,10 +90,9 @@ Is the MIME type for a file extension wrong or missing? Great!
 Well, not great for us, but great for you if you'd like to open a pull request! 
 
 The file extension -> MIME type mappings are listed in `src/mime_types.rs`. 
-**The list is sorted lexicographically by file extension, and all extensions are lowercase (where applicable).** 
-The former is necessary to support fallback to binary search when the 
-`phf-map` feature is turned off, and for the maintainers' sanity.
-The latter is only for consistency's sake; the search is case-insensitive.
+**Use one entry per extension, with all its media types in the same slice.
+Keep extensions lowercase and sorted lexicographically.**
+The binary-search backend relies on this ordering. Lookup is case-insensitive.
 
 Simply add or update the appropriate string pair(s) to make the correction(s) needed. 
 Run `cargo test` to make sure the library continues to work correctly.
