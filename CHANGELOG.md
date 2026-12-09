@@ -1,5 +1,23 @@
 # Changelog
 
+## 5.0.0
+
+Requires Rust 1.95 or later and raises the minimum supported `mime` version to 0.3.18.
+
+- Update the dependency requirement to `mime-infer = "5"` to adopt this release.
+  Callers that use the first inferred type now receive `application/vnd.debian.binary-package`
+  for `.deb` and `.udeb`, and `model/obj` for `.obj`. The Tgif type remains a
+  candidate for `.obj`, and reverse lookup for `application/octet-stream` drops `.deb`.
+- Recognize Wavefront material libraries, CBOR, KTX 2, Apache Parquet, SQLite
+  (`.sqlite` and `.sqlite3`), and 3MF files in forward and reverse lookups.
+- Add `Hash` for `MimeInfer` and a `const` empty constructor. The `is_empty`,
+  `len`, `count`, and `first_raw` accessors can be used in constant expressions.
+- Reduce reverse-table storage with checked 16-bit offsets. Reverse queries
+  reuse validated ASCII keys, and parsed MIME queries retain structured suffixes
+  while skipping the string input parser.
+- Require unique extension entries across lookup backends and add benchmarks
+  for shuffled lookups and parsed web paths.
+
 ## 4.1.0
 
 Released on 2026-10-29. Requires Rust 1.95 or later and `mime` 0.3.17 or later.
