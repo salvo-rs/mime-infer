@@ -32,6 +32,8 @@ const UPDATED_MAPPINGS: &[(&str, &[&str])] = &[
     ("ics", &["text/calendar"]),
     // RFC 6350: https://www.iana.org/assignments/media-types/text/vcard
     ("vcf", &["text/vcard", "text/x-vcard"]),
+    // Registration: https://www.iana.org/assignments/media-types/image/ktx2
+    ("ktx2", &["image/ktx2"]),
     // RFC 8081: https://www.rfc-editor.org/rfc/rfc8081.html#section-4.4.3
     ("otf", &["font/otf", "application/font-sfnt"]),
     // Registration: https://www.iana.org/assignments/media-types/application/vnd.rar
