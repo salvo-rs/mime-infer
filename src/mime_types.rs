@@ -154,6 +154,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("cat", &["application/vnd.ms-pki.seccat"]),
     ("cb7", &["application/x-cbr"]),
     ("cba", &["application/x-cbr"]),
+    ("cbor", &["application/cbor"]),
     ("cbr", &["application/x-cbr"]),
     ("cbt", &["application/x-cbr"]),
     ("cbz", &["application/x-cbr"]),

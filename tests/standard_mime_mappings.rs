@@ -20,6 +20,8 @@ const UPDATED_MAPPINGS: &[(&str, &[&str])] = &[
     ("js", &["text/javascript", "application/javascript"]),
     ("jsm", &["text/javascript", "application/javascript"]),
     ("mjs", &["text/javascript", "application/javascript"]),
+    // Registration: https://www.rfc-editor.org/rfc/rfc8949.html#section-9.3
+    ("cbor", &["application/cbor"]),
     // RFC 9512: https://www.rfc-editor.org/rfc/rfc9512.html#section-2.1
     ("yaml", &["application/yaml", "text/x-yaml"]),
     ("yml", &["application/yaml", "text/x-yaml"]),
