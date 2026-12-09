@@ -249,7 +249,13 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("dcurl", &["text/vnd.curl.dcurl"]),
     ("dd2", &["application/vnd.oma.dd2+xml"]),
     ("ddd", &["application/vnd.fujixerox.ddd"]),
-    ("deb", &["application/octet-stream"]),
+    (
+        "deb",
+        &[
+            "application/vnd.debian.binary-package",
+            "application/x-debian-package",
+        ],
+    ),
     ("def", &["text/plain"]),
     ("deploy", &["application/octet-stream"]),
     ("der", &["application/x-x509-ca-cert"]),
@@ -1282,7 +1288,13 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("u8hdr", &["message/global-headers"]),
     ("u8mdn", &["message/global-disposition-notification"]),
     ("u8msg", &["message/global"]),
-    ("udeb", &["application/x-debian-package"]),
+    (
+        "udeb",
+        &[
+            "application/vnd.debian.binary-package",
+            "application/x-debian-package",
+        ],
+    ),
     ("ufd", &["application/vnd.ufdl"]),
     ("ufdl", &["application/vnd.ufdl"]),
     ("uls", &["text/iuls"]),
