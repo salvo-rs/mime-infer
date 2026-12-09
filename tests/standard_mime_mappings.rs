@@ -16,6 +16,8 @@ const UPDATED_MAPPINGS: &[(&str, &[&str])] = &[
             "application/x-debian-package",
         ],
     ),
+    // Registration: https://www.iana.org/assignments/media-types/model/3mf
+    ("3mf", &["model/3mf"]),
     // Registration: https://www.iana.org/assignments/media-types/model/obj
     ("obj", &["model/obj", "application/x-tgif"]),
     // Registration: https://www.iana.org/assignments/media-types/model/mtl

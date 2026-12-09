@@ -26,6 +26,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("3gp", &["video/3gpp"]),
     ("3gp2", &["video/3gpp2"]),
     ("3gpp", &["video/3gpp"]),
+    ("3mf", &["model/3mf"]),
     ("7z", &["application/x-7z-compressed"]),
     ("aa", &["audio/audible"]),
     ("aab", &["application/x-authorware-bin"]),
