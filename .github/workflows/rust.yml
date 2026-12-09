@@ -30,7 +30,6 @@ jobs:
         shell: bash
     env:
       RUSTUP_TOOLCHAIN: ${{ matrix.toolchain }}
-      CARGO_TARGET_DIR: ${{ matrix.os == 'windows-latest' && 'D:/BuildCache/mime-infer' || '/tmp/mime-infer-target' }}
 
     steps:
       - name: Check out repository
