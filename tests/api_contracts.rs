@@ -4,6 +4,13 @@ use mime_infer::{Mime, MimeInfer, from_ext, from_path};
 mod data;
 
 #[test]
+fn equal_inferences_are_interchangeable_as_hash_keys() {
+    let keys = std::collections::HashSet::from([from_ext("txt")]);
+    assert!(keys.contains(&from_ext("TXT")));
+    assert!(!keys.contains(&MimeInfer::default()));
+}
+
+#[test]
 fn every_extension_matches_the_table_in_both_cases() {
     for &(ext, types) in data::MIME_TYPES {
         assert!(!ext.is_empty());
