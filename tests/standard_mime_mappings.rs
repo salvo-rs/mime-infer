@@ -41,6 +41,8 @@ const UPDATED_MAPPINGS: &[(&str, &[&str])] = &[
         "rar",
         &["application/vnd.rar", "application/x-rar-compressed"],
     ),
+    // Registration: https://www.iana.org/assignments/media-types/application/vnd.apache.parquet
+    ("parquet", &["application/vnd.apache.parquet"]),
     // RFC 6922: https://www.rfc-editor.org/rfc/rfc6922.html#section-3
     ("sql", &["application/sql", "application/x-sql"]),
     // Registration: https://www.iana.org/assignments/media-types/application/toml
