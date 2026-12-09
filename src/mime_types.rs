@@ -1187,6 +1187,8 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("spq", &["application/scvp-vp-request"]),
     ("spx", &["audio/ogg"]),
     ("sql", &["application/sql", "application/x-sql"]),
+    ("sqlite", &["application/vnd.sqlite3"]),
+    ("sqlite3", &["application/vnd.sqlite3"]),
     ("src", &["application/x-wais-source"]),
     ("srf", &["text/plain"]),
     ("srt", &["application/x-subrip"]),
