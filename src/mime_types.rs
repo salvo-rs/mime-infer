@@ -782,6 +782,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("mso", &["application/octet-stream"]),
     ("msp", &["application/octet-stream"]),
     ("msty", &["application/vnd.muvee.style"]),
+    ("mtl", &["model/mtl"]),
     ("mts", &["video/vnd.dlna.mpeg-tts"]),
     ("mtx", &["application/xml"]),
     ("mus", &["application/vnd.musician"]),
@@ -821,7 +822,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("oa3", &["application/vnd.fujitsu.oasys3"]),
     ("oas", &["application/vnd.fujitsu.oasys"]),
     ("obd", &["application/x-msbinder"]),
-    ("obj", &["application/x-tgif"]),
+    ("obj", &["model/obj", "application/x-tgif"]),
     ("ocx", &["application/octet-stream"]),
     ("oda", &["application/oda"]),
     (

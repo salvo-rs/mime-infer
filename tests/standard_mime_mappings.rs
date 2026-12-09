@@ -16,6 +16,10 @@ const UPDATED_MAPPINGS: &[(&str, &[&str])] = &[
             "application/x-debian-package",
         ],
     ),
+    // Registration: https://www.iana.org/assignments/media-types/model/obj
+    ("obj", &["model/obj", "application/x-tgif"]),
+    // Registration: https://www.iana.org/assignments/media-types/model/mtl
+    ("mtl", &["model/mtl"]),
     // RFC 9239: https://www.rfc-editor.org/rfc/rfc9239.html#section-6.1.1
     ("js", &["text/javascript", "application/javascript"]),
     ("jsm", &["text/javascript", "application/javascript"]),
