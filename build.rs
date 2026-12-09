@@ -92,22 +92,8 @@ fn build_forward_map<W: Write>(out: &mut W) {
     let mut forward_map = PhfMap::new();
     forward_map.phf_path(PHF_PATH);
 
-    let mut map_entries: Vec<(&str, Vec<&str>)> = Vec::new();
-
     for &(key, types) in MIME_TYPES {
-        if let Some(&mut (key_, ref mut values)) = map_entries.last_mut() {
-            // deduplicate extensions
-            if key == key_ {
-                values.extend_from_slice(types);
-                continue;
-            }
-        }
-
-        map_entries.push((key, types.into()));
-    }
-
-    for (key, values) in map_entries {
-        forward_map.entry(UniCase::new(key), format!("&{:?}", values));
+        forward_map.entry(UniCase::new(key), format!("&{types:?}"));
     }
 
     writeln!(

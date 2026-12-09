@@ -621,15 +621,11 @@ mod tests {
     }
 
     #[test]
-    fn test_are_extensions_sorted() {
-        // simultaneously checks the requirement that duplicate extension entries are adjacent
-        for (&(ext, _), &(n_ext, _)) in MIME_TYPES.iter().zip(MIME_TYPES.iter().skip(1)) {
+    fn extensions_are_sorted_and_unique() {
+        for &[(ext, _), (next, _)] in MIME_TYPES.array_windows() {
             assert!(
-                ext <= n_ext,
-                "Extensions in src/mime_types should be sorted lexicographically
-                in ascending order. Failed assert: {:?} <= {:?}",
-                ext,
-                n_ext
+                ext < next,
+                "expected strictly increasing extensions, found {ext:?} followed by {next:?}"
             );
         }
     }
