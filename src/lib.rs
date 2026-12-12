@@ -35,13 +35,8 @@ use std::iter::FusedIterator;
 use std::path::Path;
 use std::{iter, slice};
 
-#[cfg(feature = "phf-map")]
-#[path = "impl_phf.rs"]
-mod impl_;
-
-#[cfg(not(feature = "phf-map"))]
-#[path = "impl_bin_search.rs"]
-mod impl_;
+mod lookup;
+use lookup as impl_;
 
 /// An inference of the MIME/Media Type(s) of an extension or path as one or more
 /// [`Mime`] instances.
@@ -333,7 +328,7 @@ impl ExactSizeIterator for IterRaw {
 }
 
 fn expect_mime(s: &str) -> Mime {
-    // `.parse()` should be checked at compile time to never fail
+    // `.parse()` is checked by validate_mappings in build.rs
     s.parse()
         .unwrap_or_else(|e| panic!("failed to parse media-type {:?}: {}", s, e))
 }

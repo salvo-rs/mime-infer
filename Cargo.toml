@@ -26,6 +26,7 @@ unicase = "2.9"
 phf = { version = "0.14", optional = true, features = ["unicase"] }
 
 [build-dependencies]
+mime = "0.3.18"
 unicase = "2.9"
 phf = { version = "0.14", optional = true, features = ["unicase"] }
 phf_codegen = { version = "0.14", optional = true }
