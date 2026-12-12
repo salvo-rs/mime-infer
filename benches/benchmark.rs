@@ -1,5 +1,5 @@
 use divan::{Bencher, black_box, counter::ItemsCount};
-use mime_infer::{from_ext, from_path};
+use mime_infer::{from_ext, from_last_extension};
 
 include!("../src/mime_types.rs");
 
@@ -41,7 +41,7 @@ fn from_ext_shuffled_raw(bencher: Bencher) {
 
 // Each batch represents one request per path, with no assumed traffic weighting.
 #[divan::bench(args = ["web", "fallback"], sample_size = 128)]
-fn from_path_parsed(bencher: Bencher, group: &str) {
+fn from_last_extension_parsed(bencher: Bencher, group: &str) {
     let paths: &[&str] = match group {
         "web" => &[
             "index.html",
@@ -60,7 +60,7 @@ fn from_path_parsed(bencher: Bencher, group: &str) {
     };
     bencher.counter(ItemsCount::new(paths.len())).bench(|| {
         for &path in paths {
-            black_box(from_path(black_box(path)).first());
+            black_box(from_last_extension(black_box(path)).first());
         }
     });
 }
@@ -160,14 +160,14 @@ fn from_ext_unicode(bencher: Bencher, ext: &str) {
 }
 
 #[divan::bench]
-fn from_path_raw(bencher: Bencher) {
+fn from_last_extension_raw(bencher: Bencher) {
     let paths: Vec<_> = MIME_TYPES
         .iter()
         .map(|(ext, _)| format!("/assets/file.{ext}"))
         .collect();
     bencher.counter(ItemsCount::new(paths.len())).bench(|| {
         for path in &paths {
-            black_box(from_path(black_box(path)).first_raw());
+            black_box(from_last_extension(black_box(path)).first_raw());
         }
     });
 }
