@@ -1,4 +1,4 @@
-use mime_infer::{MimeInfer, from_ext, from_path};
+use mime_infer::{from_ext, from_last_extension};
 
 #[test]
 fn unicode_case_folding_matches_ascii_extensions() {
@@ -14,14 +14,8 @@ fn unicode_case_folding_matches_ascii_extensions() {
             "expected a known mapping for {ascii:?}"
         );
         assert_eq!(from_ext(unicode), expected, "{unicode:?}");
-        assert_eq!(MimeInfer::from_ext(unicode), expected, "{unicode:?}");
         assert_eq!(
-            from_path(format!("file.{unicode}")),
-            expected,
-            "{unicode:?}"
-        );
-        assert_eq!(
-            MimeInfer::from_path(format!("file.{unicode}")),
+            from_last_extension(format!("file.{unicode}")),
             expected,
             "{unicode:?}"
         );
@@ -31,5 +25,5 @@ fn unicode_case_folding_matches_ascii_extensions() {
 #[test]
 fn unicode_case_folding_does_not_match_arbitrary_lookalikes() {
     assert!(from_ext("ｓｖｇ").is_empty());
-    assert!(from_path("file.ｓｖｇ").is_empty());
+    assert!(from_last_extension("file.ｓｖｇ").is_empty());
 }

@@ -1,4 +1,4 @@
-use mime_infer::{Mime, MimeInfer, from_ext, from_path};
+use mime_infer::{Mime, MimeInfer, from_ext, from_last_extension};
 
 #[path = "../src/mime_types.rs"]
 mod data;
@@ -20,7 +20,6 @@ fn every_extension_matches_the_table_in_both_cases() {
             let inferred = from_ext(&input);
             assert_eq!(inferred.iter_raw().collect::<Vec<_>>(), types, "{input}");
             assert_eq!(inferred.len(), types.len());
-            assert_eq!(inferred.count(), types.len());
             assert!(!inferred.is_empty());
         }
     }
@@ -100,16 +99,20 @@ fn default_and_fallbacks_preserve_the_empty_contract() {
 #[test]
 fn paths_follow_native_extension_rules() {
     for input in ["file", ".gitignore", "file.", "", "folder.txt/file"] {
-        assert!(from_path(input).is_empty(), "{input}");
+        assert!(from_last_extension(input).is_empty(), "{input}");
     }
     for input in ["file.TXT", ".config.txt", "archive.tar.txt"] {
-        assert_eq!(from_path(input).first_raw(), Some("text/plain"), "{input}");
+        assert_eq!(
+            from_last_extension(input).first_raw(),
+            Some("text/plain"),
+            "{input}"
+        );
     }
     let nested = std::path::Path::new("folder.json").join("file.txt");
-    assert_eq!(from_path(nested).first_raw(), Some("text/plain"));
+    assert_eq!(from_last_extension(nested).first_raw(), Some("text/plain"));
     #[cfg(windows)]
     assert_eq!(
-        from_path(r"C:\folder.json\file.TXT").first_raw(),
+        from_last_extension(r"C:\folder.json\file.TXT").first_raw(),
         Some("text/plain")
     );
 }
@@ -119,9 +122,9 @@ fn paths_follow_native_extension_rules() {
 fn non_utf8_unix_extensions_are_unknown() {
     use std::os::unix::ffi::OsStringExt;
     let path = std::ffi::OsString::from_vec(b"file.\xff".to_vec());
-    assert!(from_path(path).is_empty());
+    assert!(from_last_extension(path).is_empty());
     let path = std::ffi::OsString::from_vec(b"\xff.txt".to_vec());
-    assert_eq!(from_path(path).first_raw(), Some("text/plain"));
+    assert_eq!(from_last_extension(path).first_raw(), Some("text/plain"));
 }
 
 #[cfg(windows)]
@@ -129,7 +132,7 @@ fn non_utf8_unix_extensions_are_unknown() {
 fn non_utf8_windows_extensions_are_unknown() {
     use std::os::windows::ffi::OsStringExt;
     let path = std::ffi::OsString::from_wide(&[b'f' as u16, b'.' as u16, 0xd800]);
-    assert!(from_path(path).is_empty());
+    assert!(from_last_extension(path).is_empty());
     let path = std::ffi::OsString::from_wide(&[
         0xd800,
         b'.' as u16,
@@ -137,7 +140,7 @@ fn non_utf8_windows_extensions_are_unknown() {
         b'x' as u16,
         b't' as u16,
     ]);
-    assert_eq!(from_path(path).first_raw(), Some("text/plain"));
+    assert_eq!(from_last_extension(path).first_raw(), Some("text/plain"));
 }
 
 #[test]
@@ -153,11 +156,25 @@ fn varied_utf8_inputs_do_not_panic() {
             input.push(alphabet[(state >> 32) as usize % alphabet.len()]);
         }
         let _ = from_ext(&input).iter().collect::<Vec<_>>();
-        let _ = from_path(&input).iter().collect::<Vec<_>>();
+        let _ = from_last_extension(&input).iter().collect::<Vec<_>>();
         #[cfg(feature = "rev-map")]
         {
             let _ = mime_infer::get_mime_extensions_str(&input);
             let _ = mime_infer::get_extensions(&input, &input);
         }
+    }
+}
+
+#[test]
+fn path_lookup_never_guesses_a_compound_extension() {
+    for key in ["dll.config", "exe.config"] {
+        assert_eq!(from_ext(key).first_raw(), Some("text/xml"));
+        assert_eq!(
+            from_last_extension(format!("app.{key}")),
+            from_ext("config")
+        );
+    }
+    for name in [".config", "no_extension"] {
+        assert!(from_last_extension(name).is_empty());
     }
 }

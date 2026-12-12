@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Breaking changes
+
+- Use `from_last_extension(path)` for the final path suffix and `from_ext(key)` for a raw key, including compound keys such as `exe.config`. Associated constructors and `from_path` have been removed.
+- Replace deprecated single-result lookups with `.first()`, `.first_raw()` or `.first_or_octet_stream()` on the inference. Use `.len()` for its size and `mime::APPLICATION_OCTET_STREAM` for the binary fallback.
+
 ## 5.0.0
 
 Requires Rust 1.95 or later and raises the minimum supported `mime` version to 0.3.18.

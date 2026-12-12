@@ -19,7 +19,7 @@ Uses a static map of known file extension -> MIME type mappings.
 - `phf-map` selects perfect-hash lookup instead of binary search. It can be used
   with or without `rev-map`.
 
-If only `from_ext` or `from_path` is needed, disable the default reverse mappings:
+If only `from_ext` or `from_last_extension` is needed, disable the default reverse mappings:
 
 ```toml
 mime-infer = { version = "5.0.0", default-features = false }
@@ -57,7 +57,7 @@ Be wary of unsafe or un-validated assumptions about file structure or length.
 
 Extension matching uses Unicode case folding, including for non-ASCII input. For example,
 `jſ` matches `js`, `ſvg` matches `svg`, and `Kml` matches `kml`. This applies to both
-`from_ext` and the extension extracted by `from_path`. Applications that require ASCII-only
+`from_ext` and the extension extracted by `from_last_extension`. Applications that require ASCII-only
 filenames or extension allowlists must validate that requirement separately.
 
 An extension may also have multiple applicable MIME types. When more than one is returned, the first
@@ -72,7 +72,7 @@ feature set, machine, and sampling options when comparing changes. Add
 
 Inputs, including uppercase extensions and file paths, are prepared outside the
 timed closures. Full-table benchmarks use sorted or fixed-seed shuffled order.
-`from_path_parsed` measures batches of ten common web paths or four paths
+`from_last_extension_parsed` measures batches of ten common web paths or four paths
 that require MIME parsing. Each path has equal weight within its batch.
 Use the item counter for per-lookup throughput. Separate cases cover parsing, unknown and
 Unicode extensions, long inputs, paths, and reverse lookups when enabled.

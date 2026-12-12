@@ -12,7 +12,7 @@
 //!
 //! ```
 //! // the file doesn't have to exist, it just looks at the path
-//! let infer = mime_infer::from_path("some_file.gif");
+//! let infer = mime_infer::from_last_extension("some_file.gif");
 //! assert_eq!(infer.first(), Some(mime::IMAGE_GIF));
 //!
 //! ```
@@ -69,71 +69,11 @@ impl MimeInfer {
     /// const _: () = {
     ///     assert!(EMPTY.is_empty());
     ///     assert!(EMPTY.len() == 0);
-    ///     assert!(EMPTY.count() == 0);
     ///     assert!(EMPTY.first_raw().is_none());
     /// };
     /// ```
     pub const fn empty() -> Self {
         Self(&[])
-    }
-
-    /// Infer the MIME type of a file (real or otherwise) with the given extension.
-    ///
-    /// Pass the extension without its leading dot. A compound extension is looked up as a whole.
-    ///
-    /// ```
-    /// use mime_infer::from_ext;
-    ///
-    /// assert!(from_ext(".png").is_empty());
-    /// assert_eq!(from_ext("png").first_raw(), Some("image/png"));
-    /// ```
-    ///
-    /// The search uses Unicode case folding, so non-ASCII input can match an ASCII extension:
-    /// for example, `jſ` matches `js` and `Kml` matches `kml`.
-    /// Applications that require ASCII-only extensions must validate that requirement separately.
-    ///
-    /// If `ext` is empty or has no (currently) known MIME type mapping, then an empty infer is
-    /// returned.
-    pub fn from_ext(ext: &str) -> MimeInfer {
-        if ext.is_empty() || ext.len() > impl_::MAX_EXT_INPUT_BYTES {
-            return Self::empty();
-        }
-
-        impl_::get_mime_types(ext).map_or(Self::empty(), MimeInfer)
-    }
-
-    /// Infer the MIME type of `path` by its extension (as defined by
-    /// [`Path::extension()`]). **No disk access is performed.**
-    ///
-    /// If `path` has no extension, the extension cannot be converted to `str`, or has
-    /// no known MIME type mapping, then an empty infer is returned.
-    ///
-    /// Only the final extension is used. To look up a known compound extension, pass it
-    /// directly to [`Self::from_ext`].
-    ///
-    /// ```
-    /// use mime_infer::{from_ext, from_path};
-    ///
-    /// assert_eq!(from_path("app.exe.config"), from_ext("config"));
-    /// assert_eq!(from_ext("exe.config").first_raw(), Some("text/xml"));
-    /// ```
-    ///
-    /// The extension is matched using the same Unicode case folding as [`Self::from_ext`].
-    /// For example, `file.ſvg` matches the `svg` extension. Applications that require ASCII-only
-    /// filenames or extensions must validate that requirement separately.
-    ///
-    /// ## Note
-    /// **Infer** is the operative word here, as there are no guarantees that the contents of the
-    /// file that `path` points to match the MIME type associated with the path's extension.
-    ///
-    /// Take care when processing files with assumptions based on the return value of this function.
-    ///
-    /// [`Path::extension()`]: https://doc.rust-lang.org/std/path/struct.Path.html#method.extension
-    pub fn from_path<P: AsRef<Path>>(path: P) -> MimeInfer {
-        path.as_ref()
-            .extension()
-            .and_then(OsStr::to_str)
-            .map_or(Self::empty(), Self::from_ext)
     }
 
     /// `true` if the infer did not return any known mappings for the given path or extension.
@@ -144,11 +84,6 @@ impl MimeInfer {
     /// Get the number of MIME types in the current inference.
     pub const fn len(&self) -> usize {
         self.0.len()
-    }
-
-    /// Get the number of MIME types in the current inference.
-    pub const fn count(&self) -> usize {
-        self.len()
     }
 
     /// Get the first inferred `Mime`, if applicable.
@@ -338,103 +273,63 @@ fn expect_mime(s: &str) -> Mime {
         .unwrap_or_else(|e| panic!("failed to parse media-type {:?}: {}", s, e))
 }
 
-/// Wrapper of [`MimeInfer::from_ext()`](struct.MimeInfer.html#method.from_ext).
+/// Infer the MIME type of a file (real or otherwise) with the given extension.
+///
+/// Pass the extension without its leading dot. A compound extension is looked up as a whole.
+///
+/// ```
+/// use mime_infer::from_ext;
+///
+/// assert!(from_ext(".png").is_empty());
+/// assert_eq!(from_ext("png").first_raw(), Some("image/png"));
+/// ```
+///
+/// The search uses Unicode case folding, so non-ASCII input can match an ASCII extension:
+/// for example, `jſ` matches `js` and `Kml` matches `kml`.
+/// Applications that require ASCII-only extensions must validate that requirement separately.
+///
+/// If `ext` is empty or has no (currently) known MIME type mapping, then an empty infer is
+/// returned.
 pub fn from_ext(ext: &str) -> MimeInfer {
-    MimeInfer::from_ext(ext)
+    if ext.is_empty() || ext.len() > impl_::MAX_EXT_INPUT_BYTES {
+        return MimeInfer::empty();
+    }
+
+    impl_::get_mime_types(ext).map_or(MimeInfer::empty(), MimeInfer)
 }
 
-/// Wrapper of [`MimeInfer::from_path()`](struct.MimeInfer.html#method.from_path).
-pub fn from_path<P: AsRef<Path>>(path: P) -> MimeInfer {
-    MimeInfer::from_path(path)
-}
-
-/// Infer the MIME type of `path` by its extension (as defined by `Path::extension()`).
+/// Infer the MIME type of `path` by its extension (as defined by
+/// [`Path::extension()`]). **No disk access is performed.**
 ///
-/// If `path` has no extension, or its extension has no known MIME type mapping,
-/// then the MIME type is assumed to be `application/octet-stream`.
+/// If `path` has no extension, the extension cannot be converted to `str`, or has
+/// no known MIME type mapping, then an empty infer is returned.
+///
+/// Only the final extension is used. To look up a known compound extension, pass it
+/// directly to [`from_ext`].
+///
+/// ```
+/// use mime_infer::{from_ext, from_last_extension};
+///
+/// assert_eq!(from_last_extension("app.exe.config"), from_ext("config"));
+/// assert_eq!(from_ext("exe.config").first_raw(), Some("text/xml"));
+/// ```
+///
+/// The extension is matched using the same Unicode case folding as [`from_ext`].
+/// For example, `file.ſvg` matches the `svg` extension. Applications that require ASCII-only
+/// filenames or extensions must validate that requirement separately.
 ///
 /// ## Note
-/// **Infer** is the operative word here, as there are no guarantees that the contents of the file
-/// that `path` points to match the MIME type associated with the path's extension.
+/// **Infer** is the operative word here, as there are no guarantees that the contents of the
+/// file that `path` points to match the MIME type associated with the path's extension.
 ///
 /// Take care when processing files with assumptions based on the return value of this function.
 ///
-/// In HTTP applications, it might be [preferable][rfc7231] to not send a `Content-Type`
-/// header at all instead of defaulting to `application/octet-stream`.
-///
-/// [rfc7231]: https://tools.ietf.org/html/rfc7231#section-3.1.1.5
-#[deprecated(
-    since = "2.0.0",
-    note = "Use `from_path(path).first_or_octet_stream()` instead"
-)]
-pub fn infer_mime_type<P: AsRef<Path>>(path: P) -> Mime {
-    from_path(path).first_or_octet_stream()
-}
-
-/// Infer the MIME type of `path` by its extension (as defined by `Path::extension()`).
-///
-/// If `path` has no extension, or its extension has no known MIME type mapping,
-/// then `None` is returned.
-///
-#[deprecated(since = "2.0.0", note = "Use `from_path(path).first()` instead")]
-pub fn infer_mime_type_opt<P: AsRef<Path>>(path: P) -> Option<Mime> {
-    from_path(path).first()
-}
-
-/// Infer the MIME type string of `path` by its extension (as defined by `Path::extension()`).
-///
-/// If `path` has no extension, or its extension has no known MIME type mapping,
-/// then `None` is returned.
-///
-/// ## Note
-/// **Infer** is the operative word here, as there are no guarantees that the contents of the file
-/// that `path` points to match the MIME type associated with the path's extension.
-///
-/// Take care when processing files with assumptions based on the return value of this function.
-#[deprecated(since = "2.0.0", note = "Use `from_path(path).first_raw()` instead")]
-pub fn mime_str_for_path_ext<P: AsRef<Path>>(path: P) -> Option<&'static str> {
-    from_path(path).first_raw()
-}
-
-/// Get the MIME type associated with a file extension.
-///
-/// If there is no association for the extension, or `ext` is empty,
-/// `application/octet-stream` is returned.
-///
-/// ## Note
-/// In HTTP applications, it might be [preferable][rfc7231] to not send a `Content-Type`
-/// header at all instead of defaulting to `application/octet-stream`.
-///
-/// [rfc7231]: https://tools.ietf.org/html/rfc7231#section-3.1.1.5
-#[deprecated(
-    since = "2.0.0",
-    note = "use `from_ext(search_ext).first_or_octet_stream()` instead"
-)]
-pub fn get_mime_type(search_ext: &str) -> Mime {
-    from_ext(search_ext).first_or_octet_stream()
-}
-
-/// Get the MIME type associated with a file extension.
-///
-/// If there is no association for the extension, or `ext` is empty,
-/// `None` is returned.
-#[deprecated(since = "2.0.0", note = "use `from_ext(search_ext).first()` instead")]
-pub fn get_mime_type_opt(search_ext: &str) -> Option<Mime> {
-    from_ext(search_ext).first()
-}
-
-/// Get the MIME type string associated with a file extension. Case-insensitive.
-///
-/// If `search_ext` is not already lowercase,
-/// it will be converted to lowercase to facilitate the search.
-///
-/// Returns `None` if `search_ext` is empty or an associated extension was not found.
-#[deprecated(
-    since = "2.0.0",
-    note = "use `from_ext(search_ext).first_raw()` instead"
-)]
-pub fn get_mime_type_str(search_ext: &str) -> Option<&'static str> {
-    from_ext(search_ext).first_raw()
+/// [`Path::extension()`]: https://doc.rust-lang.org/std/path/struct.Path.html#method.extension
+pub fn from_last_extension<P: AsRef<Path>>(path: P) -> MimeInfer {
+    path.as_ref()
+        .extension()
+        .and_then(OsStr::to_str)
+        .map_or(MimeInfer::empty(), from_ext)
 }
 
 /// Get a list of known extensions for a given `Mime`.
@@ -561,19 +456,13 @@ fn is_mime_token(value: &str) -> bool {
         })
 }
 
-/// Get the MIME type for `application/octet-stream` (generic binary stream)
-#[deprecated(since = "2.0.0", note = "use `mime::APPLICATION_OCTET_STREAM` instead")]
-pub fn octet_stream() -> Mime {
-    mime::APPLICATION_OCTET_STREAM
-}
-
 #[cfg(test)]
 mod tests {
     include!("mime_types.rs");
 
     #[cfg(feature = "rev-map")]
     use super::get_mime_extensions_str;
-    use super::{expect_mime, from_ext, from_path};
+    use super::{expect_mime, from_ext, from_last_extension};
     use std::fmt::Debug;
     use std::path::Path;
 
@@ -588,7 +477,6 @@ mod tests {
         let empty = super::MimeInfer::default();
         assert!(empty.is_empty());
         assert_eq!(empty.len(), 0);
-        assert_eq!(empty.count(), 0);
     }
 
     #[test]
@@ -609,13 +497,13 @@ mod tests {
         assert_eq!(from_ext("zst").first_raw(), Some("application/zstd"));
 
         assert_eq!(
-            from_path(Path::new("/path/to/file.gif"))
+            from_last_extension(Path::new("/path/to/file.gif"))
                 .first_or_octet_stream()
                 .to_string(),
             "image/gif".to_string()
         );
         assert_eq!(
-            from_path("/path/to/file.gif")
+            from_last_extension("/path/to/file.gif")
                 .first_or_octet_stream()
                 .to_string(),
             "image/gif".to_string()
@@ -635,10 +523,13 @@ mod tests {
         assert_eq!(from_ext("blahblah").first(), None);
 
         assert_eq!(
-            from_path("/path/to/file.gif").first().unwrap().to_string(),
+            from_last_extension("/path/to/file.gif")
+                .first()
+                .unwrap()
+                .to_string(),
             "image/gif".to_string()
         );
-        assert_eq!(from_path("/path/to/file").first(), None);
+        assert_eq!(from_last_extension("/path/to/file").first(), None);
     }
 
     #[test]
@@ -715,7 +606,7 @@ mod tests {
         assert!(from_ext(&"z".repeat(bound + 1)).is_empty());
         assert!(from_ext(&"z".repeat(1_000_000)).is_empty());
         assert!(from_ext(&"\u{212a}".repeat(bound + 1)).is_empty());
-        assert!(from_path(format!("file.{}", "z".repeat(1_000_000))).is_empty());
+        assert!(from_last_extension(format!("file.{}", "z".repeat(1_000_000))).is_empty());
     }
 
     #[test]
