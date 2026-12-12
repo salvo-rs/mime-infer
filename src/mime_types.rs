@@ -1,18 +1,21 @@
+// Keep the same static representation for both lookup backends.
+macro_rules! preferred {
+    ($primary:literal; $($alias:literal),+ $(,)?) => {
+        &[$primary, $($alias),+]
+    };
+}
+
 /// A mapping of known file extensions and their MIME types.
 ///
 /// Required to be sorted lexicographically by extension for ease of maintenance.
 ///
-/// Multiple MIME types per extension are supported; the order is arbitrary but the first should be
-/// the most prevalent by most recent RFC declaration or explicit succession of other media types.
+/// For ambiguous extensions, `preferred!("primary"; "alias", ...)` explicitly
+/// identifies the value returned by `first_raw`. Append aliases after the
+/// semicolon. Prefer the current RFC or an explicit successor when changing
+/// the primary value, and keep the previous value as an alias.
 ///
-/// NOTE: when adding or modifying entries, please include a citation in the commit message.
-/// If a media type for an extension changed by official IETF RFC, please keep the old entry but add
-/// the new one before it in the slice literal, e.g.:
-///
-/// ```ignore
-/// - ("md", &["text/x-markdown"]),
-/// + ("md", &["text/markdown", "text/x-markdown"]),
-/// ```
+/// Cite the source in the commit message. Record changes to existing primary
+/// values separately from aliases in the changelog.
 ///
 /// Sourced from:
 /// https://github.com/samuelneff/MimeTypeMap/blob/master/src/MimeTypes/MimeTypeMap.cs
@@ -62,7 +65,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("afm", &["application/octet-stream"]),
     (
         "afp",
-        &["application/vnd.afpc.modca", "application/vnd.ibm.modcap"],
+        preferred!("application/vnd.afpc.modca"; "application/vnd.ibm.modcap"),
     ),
     ("ahead", &["application/vnd.ahead.space"]),
     ("ai", &["application/postscript"]),
@@ -178,7 +181,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("cdy", &["application/vnd.cinderella"]),
     (
         "cer",
-        &["application/pkix-cert", "application/x-x509-ca-cert"],
+        preferred!("application/pkix-cert"; "application/x-x509-ca-cert"),
     ),
     ("cfg", &["text/plain"]),
     ("cfs", &["application/x-cfs-compressed"]),
@@ -253,10 +256,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("ddd", &["application/vnd.fujixerox.ddd"]),
     (
         "deb",
-        &[
-            "application/vnd.debian.binary-package",
-            "application/x-debian-package",
-        ],
+        preferred!("application/vnd.debian.binary-package"; "application/x-debian-package"),
     ),
     ("def", &["text/plain"]),
     ("deploy", &["application/octet-stream"]),
@@ -320,10 +320,10 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("dv", &["video/x-dv"]),
     ("dvb", &["video/vnd.dvb.file"]),
     ("dvi", &["application/x-dvi"]),
-    ("dwf", &["model/vnd.dwf", "drawing/x-dwf"]),
-    ("dwg", &["image/vnd.dwg", "application/acad"]),
+    ("dwf", preferred!("model/vnd.dwf"; "drawing/x-dwf")),
+    ("dwg", preferred!("image/vnd.dwg"; "application/acad")),
     ("dwp", &["application/octet-stream"]),
-    ("dxf", &["image/vnd.dxf", "application/x-dxf"]),
+    ("dxf", preferred!("image/vnd.dxf"; "application/x-dxf")),
     ("dxp", &["application/vnd.spotfire.dxp"]),
     ("dxr", &["application/x-director"]),
     ("ear", &["application/java-archive"]),
@@ -336,7 +336,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("efif", &["application/vnd.picsel"]),
     ("ei6", &["application/vnd.pg.osasli"]),
     ("elc", &["application/octet-stream"]),
-    ("emf", &["image/emf", "application/x-msmetafile"]),
+    ("emf", preferred!("image/emf"; "application/x-msmetafile")),
     ("eml", &["message/rfc822"]),
     ("emma", &["application/emma+xml"]),
     ("emz", &["application/octet-stream"]),
@@ -367,7 +367,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("fbs", &["image/vnd.fastbidsheet"]),
     ("fcdt", &["application/vnd.adobe.formscentral.fcdt"]),
     ("fcs", &["application/vnd.isac.fcs"]),
-    ("fdf", &["application/fdf", "application/vnd.fdf"]),
+    ("fdf", preferred!("application/fdf"; "application/vnd.fdf")),
     ("fe_launch", &["application/vnd.denovo.fcselayout-link"]),
     ("feature", &["text/x-gherkin"]),
     ("fg5", &["application/vnd.fujitsu.oasysgp"]),
@@ -508,7 +508,10 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("icc", &["application/vnd.iccprofile"]),
     ("ice", &["x-conference/x-cooltalk"]),
     ("icm", &["application/vnd.iccprofile"]),
-    ("ico", &["image/vnd.microsoft.icon", "image/x-icon"]),
+    (
+        "ico",
+        preferred!("image/vnd.microsoft.icon"; "image/x-icon"),
+    ),
     ("ics", &["text/calendar"]),
     ("idl", &["text/plain"]),
     ("ief", &["image/ief"]),
@@ -579,8 +582,14 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("jpm", &["image/jpm"]),
     ("jpx", &["image/jpx"]),
     // RFC 9239: prefer text/javascript and retain historical aliases.
-    ("js", &["text/javascript", "application/javascript"]),
-    ("jsm", &["text/javascript", "application/javascript"]),
+    (
+        "js",
+        preferred!("text/javascript"; "application/javascript"),
+    ),
+    (
+        "jsm",
+        preferred!("text/javascript"; "application/javascript"),
+    ),
     ("json", &["application/json"]),
     ("json5", &["application/json5"]),
     ("jsonld", &["application/ld+json"]),
@@ -625,11 +634,11 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("list", &["text/plain"]),
     (
         "list3820",
-        &["application/vnd.afpc.modca", "application/vnd.ibm.modcap"],
+        preferred!("application/vnd.afpc.modca"; "application/vnd.ibm.modcap"),
     ),
     (
         "listafp",
-        &["application/vnd.afpc.modca", "application/vnd.ibm.modcap"],
+        preferred!("application/vnd.afpc.modca"; "application/vnd.ibm.modcap"),
     ),
     ("lit", &["application/x-ms-reader"]),
     ("litcoffee", &["text/coffeescript"]),
@@ -661,7 +670,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("m3u", &["audio/x-mpegurl"]),
     (
         "m3u8",
-        &["audio/x-mpegurl", "application/vnd.apple.mpegurl"],
+        preferred!("audio/x-mpegurl"; "application/vnd.apple.mpegurl"),
     ),
     ("m4a", &["audio/m4a"]),
     ("m4b", &["audio/m4b"]),
@@ -688,7 +697,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("mc1", &["application/vnd.medcalcdata"]),
     ("mcd", &["application/vnd.mcd"]),
     ("mcurl", &["text/vnd.curl.mcurl"]),
-    ("md", &["text/markdown", "text/x-markdown"]),
+    ("md", preferred!("text/markdown"; "text/x-markdown")),
     ("mda", &["application/msaccess"]),
     ("mdb", &["application/x-msaccess"]),
     ("mde", &["application/msaccess"]),
@@ -714,23 +723,25 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("mix", &["application/octet-stream"]),
     ("mj2", &["video/mj2"]),
     ("mjp2", &["video/mj2"]),
-    ("mjs", &["text/javascript", "application/javascript"]),
+    (
+        "mjs",
+        preferred!("text/javascript"; "application/javascript"),
+    ),
     ("mk", &["text/plain"]),
     (
         "mk3d",
-        &[
-            "video/matroska-3d",
-            "video/x-matroska-3d",
-            "video/x-matroska",
-        ],
+        preferred!("video/matroska-3d"; "video/x-matroska-3d", "video/x-matroska"),
     ),
-    ("mka", &["audio/matroska", "audio/x-matroska"]),
+    ("mka", preferred!("audio/matroska"; "audio/x-matroska")),
     ("mkd", &["text/x-markdown"]),
     ("mks", &["video/x-matroska"]),
-    ("mkv", &["video/matroska", "video/x-matroska"]),
+    ("mkv", preferred!("video/matroska"; "video/x-matroska")),
     ("mlp", &["application/vnd.dolby.mlp"]),
     ("mmd", &["application/vnd.chipnuts.karaoke-mmd"]),
-    ("mmf", &["application/vnd.smaf", "application/x-smaf"]),
+    (
+        "mmf",
+        preferred!("application/vnd.smaf"; "application/x-smaf"),
+    ),
     ("mml", &["text/mathml"]),
     ("mmr", &["image/vnd.fujixerox.edmics-mmr"]),
     ("mng", &["video/x-mng"]),
@@ -741,7 +752,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("mods", &["application/mods+xml"]),
     ("mov", &["video/quicktime"]),
     ("movie", &["video/x-sgi-movie"]),
-    ("mp2", &["audio/mpeg", "video/mpeg"]),
+    ("mp2", preferred!("audio/mpeg"; "video/mpeg")),
     ("mp21", &["application/mp21"]),
     ("mp2a", &["audio/mpeg"]),
     ("mp2v", &["video/mpeg"]),
@@ -823,15 +834,12 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("oa3", &["application/vnd.fujitsu.oasys3"]),
     ("oas", &["application/vnd.fujitsu.oasys"]),
     ("obd", &["application/x-msbinder"]),
-    ("obj", &["model/obj", "application/x-tgif"]),
+    ("obj", preferred!("model/obj"; "application/x-tgif")),
     ("ocx", &["application/octet-stream"]),
     ("oda", &["application/oda"]),
     (
         "odb",
-        &[
-            "application/vnd.oasis.opendocument.base",
-            "application/vnd.oasis.opendocument.database",
-        ],
+        preferred!("application/vnd.oasis.opendocument.base"; "application/vnd.oasis.opendocument.database"),
     ),
     ("odc", &["application/vnd.oasis.opendocument.chart"]),
     ("odf", &["application/vnd.oasis.opendocument.formula"]),
@@ -874,7 +882,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
         "otc",
         &["application/vnd.oasis.opendocument.chart-template"],
     ),
-    ("otf", &["font/otf", "application/font-sfnt"]),
+    ("otf", preferred!("font/otf"; "application/font-sfnt")),
     (
         "otg",
         &["application/vnd.oasis.opendocument.graphics-template"],
@@ -1039,7 +1047,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("raml", &["application/raml+yaml"]),
     (
         "rar",
-        &["application/vnd.rar", "application/x-rar-compressed"],
+        preferred!("application/vnd.rar"; "application/x-rar-compressed"),
     ),
     ("ras", &["image/x-cmu-raster"]),
     ("rat", &["application/rat-file"]),
@@ -1187,7 +1195,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("spp", &["application/scvp-vp-response"]),
     ("spq", &["application/scvp-vp-request"]),
     ("spx", &["audio/ogg"]),
-    ("sql", &["application/sql", "application/x-sql"]),
+    ("sql", preferred!("application/sql"; "application/x-sql")),
     ("sqlite", &["application/vnd.sqlite3"]),
     ("sqlite3", &["application/vnd.sqlite3"]),
     ("src", &["application/x-wais-source"]),
@@ -1205,12 +1213,12 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("st", &["application/vnd.sailingtracker.track"]),
     ("stc", &["application/vnd.sun.xml.calc.template"]),
     ("std", &["application/vnd.sun.xml.draw.template"]),
-    ("step", &["model/step", "application/step"]),
+    ("step", preferred!("model/step"; "application/step")),
     ("stf", &["application/vnd.wt.stf"]),
     ("sti", &["application/vnd.sun.xml.impress.template"]),
     ("stk", &["application/hyperstudio"]),
     ("stl", &["application/vnd.ms-pki.stl"]),
-    ("stp", &["model/step", "application/step"]),
+    ("stp", preferred!("model/step"; "application/step")),
     ("str", &["application/vnd.pg.format"]),
     ("stw", &["application/vnd.sun.xml.writer.template"]),
     ("styl", &["text/stylus"]),
@@ -1262,7 +1270,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("tli", &["text/plain"]),
     ("tmo", &["application/vnd.tmobile-livetv"]),
     ("toc", &["application/octet-stream"]),
-    ("toml", &["application/toml", "text/x-toml"]),
+    ("toml", preferred!("application/toml"; "text/x-toml")),
     ("torrent", &["application/x-bittorrent"]),
     ("tpl", &["application/vnd.groove-tool-template"]),
     ("tpt", &["application/vnd.trid.tpt"]),
@@ -1277,11 +1285,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("ttc", &["font/collection"]),
     (
         "ttf",
-        &[
-            "font/ttf",
-            "application/x-font-ttf",
-            "application/font-sfnt",
-        ],
+        preferred!("font/ttf"; "application/x-font-ttf", "application/font-sfnt"),
     ),
     ("ttl", &["text/turtle"]),
     ("tts", &["video/vnd.dlna.mpeg-tts"]),
@@ -1297,10 +1301,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("u8msg", &["message/global"]),
     (
         "udeb",
-        &[
-            "application/vnd.debian.binary-package",
-            "application/x-debian-package",
-        ],
+        preferred!("application/vnd.debian.binary-package"; "application/x-debian-package"),
     ),
     ("ufd", &["application/vnd.ufdl"]),
     ("ufdl", &["application/vnd.ufdl"]),
@@ -1353,7 +1354,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("vbs", &["text/vbscript"]),
     ("vcard", &["text/vcard"]),
     ("vcd", &["application/x-cdlink"]),
-    ("vcf", &["text/vcard", "text/x-vcard"]),
+    ("vcf", preferred!("text/vcard"; "text/x-vcard")),
     ("vcg", &["application/vnd.groove-vcard"]),
     ("vcproj", &["application/xml"]),
     ("vcs", &["text/plain"]),
@@ -1429,7 +1430,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("wm", &["video/x-ms-wm"]),
     ("wma", &["audio/x-ms-wma"]),
     ("wmd", &["application/x-ms-wmd"]),
-    ("wmf", &["image/wmf", "application/x-msmetafile"]),
+    ("wmf", preferred!("image/wmf"; "application/x-msmetafile")),
     ("wml", &["text/vnd.wap.wml"]),
     ("wmlc", &["application/vnd.wap.wmlc"]),
     ("wmls", &["text/vnd.wap.wmlscript"]),
@@ -1439,7 +1440,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("wmx", &["video/x-ms-wmx"]),
     ("wmz", &["application/x-ms-wmz"]),
     // RFC 8081: application/font-woff is a deprecated alias of font/woff.
-    ("woff", &["font/woff", "application/font-woff"]),
+    ("woff", preferred!("font/woff"; "application/font-woff")),
     ("woff2", &["font/woff2"]),
     ("wpd", &["application/vnd.wordperfect"]),
     ("wpl", &["application/vnd.ms-wpl"]),
@@ -1449,16 +1450,19 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("wrl", &["x-world/x-vrml"]),
     ("wrz", &["x-world/x-vrml"]),
     ("wsc", &["text/scriptlet"]),
-    ("wsdl", &["application/wsdl+xml", "text/xml"]),
+    ("wsdl", preferred!("application/wsdl+xml"; "text/xml")),
     ("wspolicy", &["application/wspolicy+xml"]),
     ("wtb", &["application/vnd.webturbo"]),
     ("wvx", &["video/x-ms-wvx"]),
     ("x", &["application/directx"]),
     ("x32", &["application/x-authorware-bin"]),
     ("x3d", &["model/x3d+xml"]),
-    ("x3db", &["model/x3d+fastinfoset", "model/x3d+binary"]),
+    (
+        "x3db",
+        preferred!("model/x3d+fastinfoset"; "model/x3d+binary"),
+    ),
     ("x3dbz", &["model/x3d+binary"]),
-    ("x3dv", &["model/x3d-vrml", "model/x3d+vrml"]),
+    ("x3dv", preferred!("model/x3d-vrml"; "model/x3d+vrml")),
     ("x3dvz", &["model/x3d+vrml"]),
     ("x3dz", &["model/x3d+xml"]),
     ("xaf", &["x-world/x-vrml"]),
@@ -1476,7 +1480,10 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("xdw", &["application/vnd.fujixerox.docuworks"]),
     ("xenc", &["application/xenc+xml"]),
     ("xer", &["application/patch-ops-error+xml"]),
-    ("xfdf", &["application/xfdf", "application/vnd.adobe.xfdf"]),
+    (
+        "xfdf",
+        preferred!("application/xfdf"; "application/vnd.adobe.xfdf"),
+    ),
     ("xfdl", &["application/vnd.xfdl"]),
     ("xht", &["application/xhtml+xml"]),
     ("xhtml", &["application/xhtml+xml"]),
@@ -1486,7 +1493,10 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("xlam", &["application/vnd.ms-excel.addin.macroEnabled.12"]),
     ("xlc", &["application/vnd.ms-excel"]),
     ("xld", &["application/vnd.ms-excel"]),
-    ("xlf", &["application/xliff+xml", "application/x-xliff+xml"]),
+    (
+        "xlf",
+        preferred!("application/xliff+xml"; "application/x-xliff+xml"),
+    ),
     ("xlk", &["application/vnd.ms-excel"]),
     ("xll", &["application/vnd.ms-excel"]),
     ("xlm", &["application/vnd.ms-excel"]),
@@ -1529,8 +1539,8 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("xsc", &["application/xml"]),
     ("xsd", &["text/xml"]),
     ("xsf", &["text/xml"]),
-    ("xsl", &["application/xslt+xml", "text/xml"]),
-    ("xslt", &["application/xslt+xml", "text/xml"]),
+    ("xsl", preferred!("application/xslt+xml"; "text/xml")),
+    ("xslt", preferred!("application/xslt+xml"; "text/xml")),
     ("xsm", &["application/vnd.syncml+xml"]),
     ("xsn", &["application/octet-stream"]),
     ("xspf", &["application/xspf+xml"]),
@@ -1543,10 +1553,10 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("xyz", &["chemical/x-xyz"]),
     ("xz", &["application/x-xz"]),
     // RFC 9512: register application/yaml and preserve the historical alias.
-    ("yaml", &["application/yaml", "text/x-yaml"]),
+    ("yaml", preferred!("application/yaml"; "text/x-yaml")),
     ("yang", &["application/yang"]),
     ("yin", &["application/yin+xml"]),
-    ("yml", &["application/yaml", "text/x-yaml"]),
+    ("yml", preferred!("application/yaml"; "text/x-yaml")),
     ("ymp", &["text/x-suse-ymp"]),
     ("z", &["application/x-compress"]),
     ("z1", &["application/x-zmachine"]),
