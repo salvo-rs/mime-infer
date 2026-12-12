@@ -1,11 +1,38 @@
 # Changelog
 
-## Unreleased
+## 6.0.0
+
+Released on 2026-12-12. Requires Rust 1.95 or later and `mime` 0.3.18 or later.
+Update the dependency requirement to `mime-infer = "6"` to adopt this release.
 
 ### Breaking changes
 
-- Use `from_last_extension(path)` for the final path suffix and `from_ext(key)` for a raw key, including compound keys such as `exe.config`. Associated constructors and `from_path` have been removed.
-- Replace deprecated single-result lookups with `.first()`, `.first_raw()` or `.first_or_octet_stream()` on the inference. Use `.len()` for its size and `mime::APPLICATION_OCTET_STREAM` for the binary fallback.
+- Use `from_last_extension(path)` for the final path suffix and `from_ext(key)`
+  for a raw key, including compound keys such as `exe.config`. Removed
+  `from_path`, `MimeInfer::from_path`, and `MimeInfer::from_ext`. (#44)
+- Remove the deprecated `infer_mime_type`, `infer_mime_type_opt`,
+  `mime_str_for_path_ext`, `get_mime_type`, `get_mime_type_opt`, and
+  `get_mime_type_str` wrappers. Use `.first()`, `.first_raw()`, or
+  `.first_or_octet_stream()` on the appropriate inference instead. (#44)
+- Remove `MimeInfer::count()` and `octet_stream()`. Use `.len()` for an
+  inference's size and `mime::APPLICATION_OCTET_STREAM` for the binary fallback.
+  Iterator `count()` methods remain available. (#44)
+
+See the [5.x to 6.x migration table](https://github.com/salvo-rs/mime-infer/blob/v6.0.0/README.md#upgrading-from-5x).
+
+### Validation and maintenance
+
+- Validate MIME mappings during build generation, including ordered unique
+  extension keys, bare parseable media types, and duplicate aliases. Share
+  reverse-index generation and runtime lookup code across binary-search and
+  PHF backends. (#43)
+- Explicitly label the preferred media type separately from aliases for all
+  43 multi-valued extensions, preserving extension keys, preferred values,
+  alias order, and the static representation. (#45)
+- Expand API and preferred-type regression coverage and update benchmarks to
+  use `from_last_extension`.
+
+Full changes: https://github.com/salvo-rs/mime-infer/compare/v5.0.0...v6.0.0
 
 ## 5.0.0
 

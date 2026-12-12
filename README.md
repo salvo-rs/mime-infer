@@ -22,7 +22,7 @@ Uses a static map of known file extension -> MIME type mappings.
 If only `from_ext` or `from_last_extension` is needed, disable the default reverse mappings:
 
 ```toml
-mime-infer = { version = "5.0.0", default-features = false }
+mime-infer = { version = "6.0.0", default-features = false }
 ```
 
 To also select perfect-hash lookup, add `features = ["phf-map"]` to that dependency.
@@ -34,6 +34,30 @@ include separate sorted, deduplicated lists for wildcard queries. These lists
 have a static-data cost when linked into an application. Unused tables may be
 removed by the linker, so compare final application binaries with the same target
 and build profile; a library archive's size is not the application's size cost.
+
+### Upgrading from 5.x
+
+Version 6 removes redundant inference entry points. Use `from_ext(key)` for a raw
+extension key and `from_last_extension(path)` for the final suffix of a path.
+Neither function reads file contents. To look up a compound key such as
+`exe.config`, pass it directly to `from_ext`.
+
+| 5.x | 6.x |
+| --- | --- |
+| `from_path(path)` or `MimeInfer::from_path(path)` | `from_last_extension(path)` |
+| `MimeInfer::from_ext(ext)` | `from_ext(ext)` |
+| `inferred.count()` | `inferred.len()` |
+| `infer_mime_type(path)` | `from_last_extension(path).first_or_octet_stream()` |
+| `infer_mime_type_opt(path)` | `from_last_extension(path).first()` |
+| `mime_str_for_path_ext(path)` | `from_last_extension(path).first_raw()` |
+| `get_mime_type(ext)` | `from_ext(ext).first_or_octet_stream()` |
+| `get_mime_type_opt(ext)` | `from_ext(ext).first()` |
+| `get_mime_type_str(ext)` | `from_ext(ext).first_raw()` |
+| `octet_stream()` | `mime::APPLICATION_OCTET_STREAM` |
+
+The minimum supported Rust version remains 1.95 and the minimum `mime` version
+remains 0.3.18. Existing extension mappings, preferred types, and alias ordering
+are preserved. See the [changelog](CHANGELOG.md).
 
 ### Versioning
 
