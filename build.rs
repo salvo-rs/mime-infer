@@ -21,9 +21,46 @@ type SubLevelMap = BTreeMap<UniCase<&'static str>, Vec<&'static str>>;
 #[cfg(feature = "rev-map")]
 type ReverseMap = BTreeMap<UniCase<&'static str>, SubLevelMap>;
 
+// Both backends require unique case-insensitive keys. Check the source
+// before writing anything, including when reverse lookup is disabled.
+fn validate_mappings() {
+    let mut previous = None;
+    for &(ext, types) in MIME_TYPES {
+        assert!(
+            !ext.is_empty() && ext.is_ascii(),
+            "invalid extension {ext:?}"
+        );
+        let key = UniCase::new(ext);
+        if let Some(prev) = previous {
+            assert!(
+                prev < key,
+                "unordered or duplicate extensions {prev:?}, {ext:?}"
+            );
+        }
+        previous = Some(key);
+        assert!(!types.is_empty(), "no media type for {ext}");
+        for (index, &raw) in types.iter().enumerate() {
+            let parsed = raw
+                .parse::<mime::Mime>()
+                .unwrap_or_else(|e| panic!("{ext}: invalid media type {raw:?}: {e}"));
+            assert!(
+                parsed.essence_str().eq_ignore_ascii_case(raw),
+                "{ext}: expected a bare media type, got {raw:?}"
+            );
+            assert!(
+                !types[..index]
+                    .iter()
+                    .any(|prior| prior.eq_ignore_ascii_case(raw)),
+                "{ext}: duplicate media type {raw:?}"
+            );
+        }
+    }
+}
+
 fn main() {
     println!("cargo:rerun-if-changed=src/mime_types.rs");
 
+    validate_mappings();
     let out_dir = env::var("OUT_DIR").unwrap();
     let dest_path = Path::new(&out_dir).join("mime_types_generated.rs");
     let mut outfile = BufWriter::new(File::create(&dest_path).unwrap());
@@ -97,117 +134,51 @@ fn build_forward_map<W: Write>(out: &mut W) {
     .unwrap();
 }
 
-// Build reverse mappings (mime type -> ext)
-#[cfg(all(feature = "phf-map", feature = "rev-map"))]
-fn build_rev_map<W: Write>(out: &mut W) {
-    use phf_codegen::Map as PhfMap;
-
-    let dyn_map = get_rev_map();
-
-    let mut rev_map = PhfMap::new();
-    rev_map.phf_path(PHF_PATH);
-
+#[cfg(feature = "rev-map")]
+fn build_rev_map(out: &mut impl Write) {
     let mut exts = Vec::new();
-
-    for (top, subs) in dyn_map {
-        let top_exts = unique_extensions(subs.values().flatten().copied());
-
-        let mut sub_map = PhfMap::new();
-        sub_map.phf_path(PHF_PATH);
-
-        for (sub, sub_exts) in subs {
-            let sub_start = exts.len();
-            exts.extend(sub_exts);
-            let sub_end =
+    let mut tops = Vec::new();
+    for (top, subs) in get_rev_map() {
+        let extensions = unique_extensions(subs.values().flatten().copied());
+        let mut ranges = Vec::new();
+        for (sub, values) in subs {
+            let start = exts.len();
+            exts.extend(values);
+            let end =
                 u16::try_from(exts.len()).expect("reverse extension table exceeds u16 offsets");
-
-            sub_map.entry(sub, format!("({}, {})", sub_start, sub_end));
+            ranges.push((sub, format!("({start}, {end})")));
         }
-
-        rev_map.entry(
+        let subs = render_map(ranges);
+        tops.push((
             top,
-            format!(
-                "TopLevelExts {{ extensions: &{:?}, subs: {} }}",
-                top_exts,
-                sub_map.build()
-            ),
-        );
+            format!("TopLevelExts {{ extensions: &{extensions:?}, subs: {subs} }}"),
+        ));
     }
-
-    writeln!(
-        out,
-        "static REV_MAPPINGS: phf::Map<UniCase<&'static str>, TopLevelExts> = \n{};",
-        rev_map.build()
-    )
-    .unwrap();
-
-    writeln!(out, "const EXTS: &[&str] = &{:?};", exts).unwrap();
+    let index = render_map(tops);
+    writeln!(out, "static REV_MAPPINGS: Index<TopLevelExts> = {index};").unwrap();
+    writeln!(out, "const EXTS: &[&str] = &{exts:?};").unwrap();
     write_all_extensions(out);
 }
 
-#[cfg(all(not(feature = "phf-map"), feature = "rev-map"))]
-fn build_rev_map<W: Write>(out: &mut W) {
+#[cfg(all(feature = "rev-map", feature = "phf-map"))]
+fn render_map(entries: Vec<(UniCase<&'static str>, String)>) -> String {
+    let mut map = phf_codegen::Map::new();
+    map.phf_path(PHF_PATH);
+    for (key, value) in entries {
+        map.entry(key, value);
+    }
+    map.build().to_string()
+}
+
+#[cfg(all(feature = "rev-map", not(feature = "phf-map")))]
+fn render_map(entries: Vec<(UniCase<&'static str>, String)>) -> String {
     use std::fmt::Write as _;
-
-    macro_rules! unicase_const {
-        ($s:expr) => {{
-            format!(
-                "{}({:?})",
-                if $s.is_ascii() {
-                    "UniCase::ascii"
-                } else {
-                    "UniCase::unicode"
-                },
-                $s
-            )
-        }};
+    let mut output = String::from("&[");
+    for (key, value) in entries {
+        write!(output, "(UniCase::ascii({:?}), {value}),", key.into_inner()).unwrap();
     }
-
-    let dyn_map = get_rev_map();
-
-    write!(
-        out,
-        "static REV_MAPPINGS: &[(UniCase<&'static str>, TopLevelExts)] = &["
-    )
-    .unwrap();
-
-    let mut exts = Vec::new();
-
-    for (top, subs) in dyn_map {
-        let top_exts = unique_extensions(subs.values().flatten().copied());
-
-        let mut sub_map = String::new();
-
-        for (sub, sub_exts) in subs {
-            let sub_start = exts.len();
-            exts.extend(sub_exts);
-            let sub_end =
-                u16::try_from(exts.len()).expect("reverse extension table exceeds u16 offsets");
-
-            write!(
-                sub_map,
-                "({}, ({}, {})),",
-                unicase_const!(sub),
-                sub_start,
-                sub_end
-            )
-            .unwrap();
-        }
-
-        write!(
-            out,
-            "({}, TopLevelExts {{ extensions: &{:?}, subs: &[{}] }}),",
-            unicase_const!(top),
-            top_exts,
-            sub_map
-        )
-        .unwrap();
-    }
-
-    writeln!(out, "];").unwrap();
-
-    writeln!(out, "const EXTS: &[&str] = &{:?};", exts).unwrap();
-    write_all_extensions(out);
+    output.push(']');
+    output
 }
 
 #[cfg(feature = "rev-map")]
