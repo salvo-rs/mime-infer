@@ -28,6 +28,8 @@ phf = { version = "0.14", optional = true, features = ["unicase"] }
 [build-dependencies]
 mime = "0.3.18"
 unicase = "2.9"
+# Host builds need phf_shared's UniCase hashing support for phf_codegen,
+# independently of the target's runtime features.
 phf = { version = "0.14", optional = true, features = ["unicase"] }
 phf_codegen = { version = "0.14", optional = true }
 

@@ -119,6 +119,9 @@ The file extension -> MIME type mappings are listed in `src/mime_types.rs`.
 **Use one entry per extension, with all its media types in the same slice.
 Keep extensions lowercase and sorted lexicographically.**
 The binary-search backend relies on this ordering. Lookup is case-insensitive.
+Use concrete media types without parameters. Wildcards such as `audio/*`
+are reserved for reverse queries. The build checks these rules before generating
+either index.
 
 Simply add or update the appropriate string pair(s) to make the correction(s) needed. 
 Run `cargo test` to make sure the library continues to work correctly.
