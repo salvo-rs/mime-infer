@@ -1,14 +1,18 @@
-use std::env;
-use std::fs::File;
-use std::io::BufWriter;
-use std::io::Write;
-use std::path::Path;
-
 #[cfg(feature = "rev-map")]
 use std::collections::{BTreeMap, BTreeSet};
+use std::env;
+use std::fs::File;
+use std::io::{BufWriter, Write};
+use std::path::Path;
 
 use mime_types::MIME_TYPES;
+// Activate the host-side PhfHash implementation for UniCase keys.
+#[cfg(feature = "phf-map")]
+use phf as _;
 use unicase::UniCase;
+
+#[path = "build_support/validation.rs"]
+mod validation;
 
 #[path = "src/mime_types.rs"]
 mod mime_types;
@@ -21,46 +25,11 @@ type SubLevelMap = BTreeMap<UniCase<&'static str>, Vec<&'static str>>;
 #[cfg(feature = "rev-map")]
 type ReverseMap = BTreeMap<UniCase<&'static str>, SubLevelMap>;
 
-// Both backends require unique case-insensitive keys. Check the source
-// before writing anything, including when reverse lookup is disabled.
-fn validate_mappings() {
-    let mut previous = None;
-    for &(ext, types) in MIME_TYPES {
-        assert!(
-            !ext.is_empty() && ext.is_ascii(),
-            "invalid extension {ext:?}"
-        );
-        let key = UniCase::new(ext);
-        if let Some(prev) = previous {
-            assert!(
-                prev < key,
-                "unordered or duplicate extensions {prev:?}, {ext:?}"
-            );
-        }
-        previous = Some(key);
-        assert!(!types.is_empty(), "no media type for {ext}");
-        for (index, &raw) in types.iter().enumerate() {
-            let parsed = raw
-                .parse::<mime::Mime>()
-                .unwrap_or_else(|e| panic!("{ext}: invalid media type {raw:?}: {e}"));
-            assert!(
-                parsed.essence_str().eq_ignore_ascii_case(raw),
-                "{ext}: expected a bare media type, got {raw:?}"
-            );
-            assert!(
-                !types[..index]
-                    .iter()
-                    .any(|prior| prior.eq_ignore_ascii_case(raw)),
-                "{ext}: duplicate media type {raw:?}"
-            );
-        }
-    }
-}
-
 fn main() {
     println!("cargo:rerun-if-changed=src/mime_types.rs");
 
-    validate_mappings();
+    println!("cargo:rerun-if-changed=build_support/validation.rs");
+    validation::validate_mappings(MIME_TYPES);
     let out_dir = env::var("OUT_DIR").unwrap();
     let dest_path = Path::new(&out_dir).join("mime_types_generated.rs");
     let mut outfile = BufWriter::new(File::create(&dest_path).unwrap());
