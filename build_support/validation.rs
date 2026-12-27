@@ -36,6 +36,11 @@ pub fn validate_mappings(mappings: &[(&str, &[&str])]) {
                     .any(|prior| prior.eq_ignore_ascii_case(raw)),
                 "{ext}: duplicate media type {raw:?}"
             );
+            assert_eq!(
+                parsed.essence_str(),
+                raw,
+                "{ext}: expected lowercase media type"
+            );
         }
     }
 }

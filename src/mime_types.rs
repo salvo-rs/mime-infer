@@ -195,6 +195,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
         &["application/vnd.anser-web-certificate-issue-initiation"],
     ),
     ("cil", &["application/vnd.ms-artgalry"]),
+    ("cjs", &["text/javascript"]),
     ("cla", &["application/vnd.claymore"]),
     ("class", &["application/x-java-applet"]),
     ("clkk", &["application/vnd.crick.clicker.keyboard"]),
@@ -289,7 +290,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("doc", &["application/msword"]),
     (
         "docm",
-        &["application/vnd.ms-word.document.macroEnabled.12"],
+        &["application/vnd.ms-word.document.macroenabled.12"],
     ),
     (
         "docx",
@@ -298,7 +299,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("dot", &["application/msword"]),
     (
         "dotm",
-        &["application/vnd.ms-word.template.macroEnabled.12"],
+        &["application/vnd.ms-word.template.macroenabled.12"],
     ),
     (
         "dotx",
@@ -672,7 +673,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
         "m3u8",
         preferred!("audio/x-mpegurl"; "application/vnd.apple.mpegurl"),
     ),
-    ("m4a", &["audio/m4a"]),
+    ("m4a", preferred!("audio/m4a"; "audio/mp4")),
     ("m4b", &["audio/m4b"]),
     ("m4p", &["audio/m4p"]),
     ("m4r", &["audio/x-m4r"]),
@@ -715,8 +716,8 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("mgz", &["application/vnd.proteus.magazine"]),
     ("mht", &["message/rfc822"]),
     ("mhtml", &["message/rfc822"]),
-    ("mid", &["audio/mid"]),
-    ("midi", &["audio/mid"]),
+    ("mid", preferred!("audio/mid"; "audio/midi")),
+    ("midi", preferred!("audio/mid"; "audio/midi")),
     ("mie", &["application/x-mie"]),
     ("mif", &["application/vnd.mif"]),
     ("mime", &["message/rfc822"]),
@@ -971,7 +972,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("pot", &["application/vnd.ms-powerpoint"]),
     (
         "potm",
-        &["application/vnd.ms-powerpoint.template.macroEnabled.12"],
+        &["application/vnd.ms-powerpoint.template.macroenabled.12"],
     ),
     (
         "potx",
@@ -980,14 +981,14 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("ppa", &["application/vnd.ms-powerpoint"]),
     (
         "ppam",
-        &["application/vnd.ms-powerpoint.addin.macroEnabled.12"],
+        &["application/vnd.ms-powerpoint.addin.macroenabled.12"],
     ),
     ("ppd", &["application/vnd.cups-ppd"]),
     ("ppm", &["image/x-portable-pixmap"]),
     ("pps", &["application/vnd.ms-powerpoint"]),
     (
         "ppsm",
-        &["application/vnd.ms-powerpoint.slideshow.macroEnabled.12"],
+        &["application/vnd.ms-powerpoint.slideshow.macroenabled.12"],
     ),
     (
         "ppsx",
@@ -996,7 +997,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("ppt", &["application/vnd.ms-powerpoint"]),
     (
         "pptm",
-        &["application/vnd.ms-powerpoint.presentation.macroEnabled.12"],
+        &["application/vnd.ms-powerpoint.presentation.macroenabled.12"],
     ),
     (
         "pptx",
@@ -1010,7 +1011,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("prx", &["application/octet-stream"]),
     ("ps", &["application/postscript"]),
     ("psb", &["application/vnd.3gpp.pic-bw-small"]),
-    ("psc1", &["application/PowerShell"]),
+    ("psc1", &["application/powershell"]),
     ("psd", &["image/vnd.adobe.photoshop"]),
     ("psess", &["application/xml"]),
     ("psf", &["application/x-font-linux-psf"]),
@@ -1072,7 +1073,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("rlc", &["image/vnd.fujixerox.edmics-rlc"]),
     ("rld", &["application/resource-lists-diff+xml"]),
     ("rm", &["application/vnd.rn-realmedia"]),
-    ("rmi", &["audio/mid"]),
+    ("rmi", preferred!("audio/mid"; "audio/midi")),
     ("rmp", &["application/vnd.rn-rn_music_package"]),
     ("rms", &["application/vnd.jcp.javame.midlet-rms"]),
     ("rmvb", &["application/vnd.rn-realmedia-vbr"]),
@@ -1160,7 +1161,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("skt", &["application/vnd.koan"]),
     (
         "sldm",
-        &["application/vnd.ms-powerpoint.slide.macroEnabled.12"],
+        &["application/vnd.ms-powerpoint.slide.macroenabled.12"],
     ),
     (
         "sldx",
@@ -1490,7 +1491,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("xhvml", &["application/xv+xml"]),
     ("xif", &["image/vnd.xiff"]),
     ("xla", &["application/vnd.ms-excel"]),
-    ("xlam", &["application/vnd.ms-excel.addin.macroEnabled.12"]),
+    ("xlam", &["application/vnd.ms-excel.addin.macroenabled.12"]),
     ("xlc", &["application/vnd.ms-excel"]),
     ("xld", &["application/vnd.ms-excel"]),
     (
@@ -1503,9 +1504,9 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("xls", &["application/vnd.ms-excel"]),
     (
         "xlsb",
-        &["application/vnd.ms-excel.sheet.binary.macroEnabled.12"],
+        &["application/vnd.ms-excel.sheet.binary.macroenabled.12"],
     ),
-    ("xlsm", &["application/vnd.ms-excel.sheet.macroEnabled.12"]),
+    ("xlsm", &["application/vnd.ms-excel.sheet.macroenabled.12"]),
     (
         "xlsx",
         &["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"],
@@ -1513,7 +1514,7 @@ pub static MIME_TYPES: &[(&str, &[&str])] = &[
     ("xlt", &["application/vnd.ms-excel"]),
     (
         "xltm",
-        &["application/vnd.ms-excel.template.macroEnabled.12"],
+        &["application/vnd.ms-excel.template.macroenabled.12"],
     ),
     (
         "xltx",

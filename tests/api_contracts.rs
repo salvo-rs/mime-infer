@@ -178,3 +178,26 @@ fn path_lookup_never_guesses_a_compound_extension() {
         assert!(from_last_extension(name).is_empty());
     }
 }
+
+#[test]
+fn audio_aliases_preserve_primary_types() {
+    for (ext, primary, alias) in [
+        ("m4a", "audio/m4a", "audio/mp4"),
+        ("mid", "audio/mid", "audio/midi"),
+        ("midi", "audio/mid", "audio/midi"),
+    ] {
+        let types = mime_infer::from_ext(ext);
+        assert_eq!(types.first_raw(), Some(primary));
+        assert!(types.iter_raw().any(|value| value == alias));
+        #[cfg(feature = "rev-map")]
+        assert!(
+            mime_infer::get_mime_extensions_str(alias)
+                .unwrap()
+                .contains(&ext)
+        );
+    }
+    assert_eq!(
+        mime_infer::from_ext("CJS").first_raw(),
+        Some("text/javascript")
+    );
+}

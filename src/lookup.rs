@@ -20,7 +20,13 @@ pub fn get_mime_types(ext: &str) -> Option<&'static [&'static str]> {
     #[cfg(feature = "phf-map")]
     return MIME_TYPES.get(&UniCase::new(ext)).copied();
     #[cfg(not(feature = "phf-map"))]
-    map_lookup(MIME_TYPES, UniCase::new(ext)).copied()
+    {
+        let key = UniCase::new(ext);
+        MIME_TYPES
+            .binary_search_by_key(&key, |(k, _)| UniCase::ascii(*k))
+            .ok()
+            .map(|i| MIME_TYPES[i].1)
+    }
 }
 
 #[cfg(feature = "rev-map")]
@@ -46,15 +52,7 @@ fn lookup<V>(map: &'static Index<V>, key: UniCase<&str>) -> Option<&'static V> {
 
 #[cfg(all(feature = "rev-map", not(feature = "phf-map")))]
 fn lookup<V>(map: &'static Index<V>, key: UniCase<&str>) -> Option<&'static V> {
-    map_lookup(map, key)
-}
-
-#[cfg(not(feature = "phf-map"))]
-fn map_lookup<K, V>(map: &'static [(K, V)], key: UniCase<&str>) -> Option<&'static V>
-where
-    K: Copy + Into<UniCase<&'static str>>,
-{
-    map.binary_search_by_key(&key, |(k, _)| (*k).into())
+    map.binary_search_by_key(&key, |(k, _)| *k)
         .ok()
         .map(|i| &map[i].1)
 }
