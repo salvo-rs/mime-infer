@@ -36,7 +36,10 @@ def verify_package(package, metadata, version, commit):
     if checksum != metadata["checksum"]:
         raise RuntimeError("Registry package checksum mismatch")
     with tarfile.open(fileobj=io.BytesIO(package), mode="r:gz") as archive:
-        member = archive.extractfile(f"mime-infer-{version}/.cargo_vcs_info.json")
+        try:
+            member = archive.extractfile(f"mime-infer-{version}/.cargo_vcs_info.json")
+        except KeyError as error:
+            raise RuntimeError("Registry package has no source commit information") from error
         if member is None:
             raise RuntimeError("Registry package has no source commit information")
         source = json.load(member)

@@ -173,7 +173,7 @@ fn from_last_extension_raw(bencher: Bencher) {
 }
 
 #[cfg(feature = "rev-map")]
-#[divan::bench(args = ["text/plain", "application/x-unknown", "text/*", "*/*"], sample_size = 256)]
+#[divan::bench(args = ["text/plain", "application/x-unknown", "text/*", "application/*", "*/*"], sample_size = 256)]
 fn reverse_lookup(bencher: Bencher, mime: &str) {
     bencher.counter(ItemsCount::new(1usize)).bench(|| {
         black_box(mime_infer::get_mime_extensions_str(black_box(mime)));

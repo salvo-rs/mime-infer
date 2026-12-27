@@ -26,6 +26,8 @@
 //! type. The file that may or may not reside at that path may or may not be a valid file of the
 //! returned MIME type.  Be wary of unsafe or un-validated assumptions about file structure or
 //! length.
+#![forbid(unsafe_code)]
+
 pub extern crate mime;
 
 pub use mime::Mime;
@@ -52,6 +54,7 @@ use lookup as impl_;
 /// updated in patch releases in order to reflect the most up-to-date information possible.
 #[derive(Copy, Clone, Debug, Default, PartialEq, Eq, Hash)]
 // FIXME: change repr when `mime` gains macro/const fn constructor
+#[must_use]
 pub struct MimeInfer(&'static [&'static str]);
 
 impl MimeInfer {
@@ -104,17 +107,15 @@ impl MimeInfer {
     /// See [Note: Ordering](#note-ordering) above.
     ///
     /// ### Note: HTTP Applications
-    /// For HTTP request and response bodies if a value for the `Content-Type` header
-    /// cannot be determined it might be preferable to not send one at all instead of defaulting to
-    /// `application/octet-stream` as the recipient will expect to infer the format directly from
-    /// the content instead. ([RFC 7231, Section 3.1.1.5][rfc7231])
+    /// When serving untrusted uploads, set an explicit content type and
+    /// `X-Content-Type-Options: nosniff`. Use an allowlist for inline display.
+    /// Even uncommon extensions such as `hxt` and `xss` can infer HTML or XML.
+    /// For downloads, consider `Content-Disposition: attachment`.
     ///
-    /// On the contrary, for `multipart/form-data` bodies, the `Content-Type` of a form-data part is
-    /// assumed to be `text/plain` unless specified so a default of `application/octet-stream`
+    /// In `multipart/form-data`, a missing part type implies `text/plain`. A binary default
     /// for non-text parts is safer. ([RFC 7578, Section 4.4][rfc7578])
     ///
     /// [`application/octet-stream`]: https://docs.rs/mime/0.3/mime/constant.APPLICATION_OCTET_STREAM.html
-    /// [rfc7231]: https://tools.ietf.org/html/rfc7231#section-3.1.1.5
     /// [rfc7578]: https://tools.ietf.org/html/rfc7578#section-4.4
     pub fn first_or_octet_stream(&self) -> Mime {
         self.first_or(mime::APPLICATION_OCTET_STREAM)
@@ -243,12 +244,28 @@ impl Iterator for IterRaw {
         self.0.next()
     }
 
+    fn nth(&mut self, n: usize) -> Option<Self::Item> {
+        self.0.nth(n)
+    }
+
+    fn count(self) -> usize {
+        self.0.len()
+    }
+
+    fn last(mut self) -> Option<Self::Item> {
+        self.next_back()
+    }
+
     fn size_hint(&self) -> (usize, Option<usize>) {
         self.0.size_hint()
     }
 }
 
 impl DoubleEndedIterator for IterRaw {
+    fn nth_back(&mut self, n: usize) -> Option<Self::Item> {
+        self.0.nth_back(n)
+    }
+
     fn next_back(&mut self) -> Option<Self::Item> {
         self.0.next_back()
     }
@@ -299,6 +316,9 @@ pub fn from_ext(ext: &str) -> MimeInfer {
 /// If `path` has no extension, the extension cannot be converted to `str`, or has
 /// no known MIME type mapping, then an empty infer is returned.
 ///
+/// Pass a filesystem path. For URLs, extract the path first so a query or fragment
+/// such as `?next=page.html` cannot determine the result.
+///
 /// Only the final extension is used. To look up a known compound extension, pass it
 /// directly to [`from_ext`].
 ///
@@ -338,6 +358,8 @@ pub fn from_last_extension<P: AsRef<Path>>(path: P) -> MimeInfer {
 ///
 /// If the sub-level of the MIME type is a wildcard, returns all extensions for the top-level.
 ///
+/// Exact results include aliases and compound extensions. The first entry is not
+/// a recommended filename extension.
 /// Wildcard results contain each extension once, in lexicographic order.
 #[cfg(feature = "rev-map")]
 pub fn get_mime_extensions(mime: &Mime) -> Option<&'static [&'static str]> {
@@ -360,6 +382,8 @@ pub fn get_mime_extensions(mime: &Mime) -> Option<&'static [&'static str]> {
 ///
 /// If the sub-level of the MIME type is a wildcard, returns all extensions for the top-level.
 ///
+/// Exact results include aliases and compound extensions. The first entry is not
+/// a recommended filename extension.
 /// Wildcard results contain each extension once, in lexicographic order.
 ///
 #[cfg(feature = "rev-map")]
@@ -404,6 +428,8 @@ pub fn get_mime_extensions_str(mime_str: &str) -> Option<&'static [&'static str]
 ///
 /// If the sub-level of the MIME type is a wildcard, returns all extensions for the top-level.
 ///
+/// Exact results include aliases and compound extensions. The first entry is not
+/// a recommended filename extension.
 /// Wildcard results contain each extension once, in lexicographic order.
 #[cfg(feature = "rev-map")]
 pub fn get_extensions(toplevel: &str, sublevel: &str) -> Option<&'static [&'static str]> {
