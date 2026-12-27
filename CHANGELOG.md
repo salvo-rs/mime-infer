@@ -1,5 +1,15 @@
 # Changelog
 
+## 6.0.1
+
+Released on 2026-12-27.
+
+- Include XML, MP4 and audio aliases in both lookup directions and recognize
+  the `cjs` extension. Raw media types now use lowercase spelling. (#46, #48)
+- Validate extension casing and reject wildcard or parameterized media types
+  before generating the lookup indexes. (#47)
+- Optimize skipping and counting entries in raw iterators. (#48)
+
 ## 6.0.0
 
 Released on 2026-12-12. Requires Rust 1.95 or later and `mime` 0.3.18 or later.
