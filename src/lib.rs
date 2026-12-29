@@ -405,13 +405,16 @@ pub fn get_mime_extensions_str(mime_str: &str) -> Option<&'static [&'static str]
     let extensions = get_extensions(top, &rest[..sub_end])?;
 
     // Only ASCII spaces may separate the essence from the parameter delimiter.
-    // Skip parameter validation entirely when the essence cannot match, while
-    // still rejecting a control character anywhere in a successful lookup.
+    // Skip parameter validation entirely when the essence cannot match. Leading
+    // ASCII spaces, `top`, `/`, `sub`, and spaces before `;` have already been
+    // verified free of ASCII control characters, so only any trailing parameter
+    // bytes after `;` still need to be checked.
     let tail = rest[sub_end..].trim_start_matches(' ');
-    if (!tail.is_empty() && !tail.starts_with(';'))
-        || mime_str.bytes().any(|byte| byte.is_ascii_control())
-    {
-        return None;
+    if !tail.is_empty() {
+        let params = tail.strip_prefix(';')?;
+        if params.bytes().any(|byte| byte.is_ascii_control()) {
+            return None;
+        }
     }
 
     Some(extensions)

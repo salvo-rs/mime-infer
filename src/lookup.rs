@@ -12,7 +12,7 @@ type Index<V> = &'static [(UniCase<&'static str>, V)];
 
 #[cfg(feature = "rev-map")]
 struct TopLevelExts {
-    extensions: &'static [&'static str],
+    extensions: (u16, u16),
     subs: Index<(u16, u16)>,
 }
 
@@ -32,17 +32,22 @@ pub fn get_mime_types(ext: &str) -> Option<&'static [&'static str]> {
 #[cfg(feature = "rev-map")]
 pub fn get_extensions(toplevel: &str, sublevel: &str) -> Option<&'static [&'static str]> {
     if toplevel == "*" {
-        return Some(ALL_EXTS);
+        return Some(&EXTS[..ALL_EXTS_LEN]);
     }
 
     let top = lookup(&REV_MAPPINGS, UniCase::ascii(toplevel))?;
 
     if sublevel == "*" {
-        return Some(top.extensions);
+        return Some(ext_slice(top.extensions));
     }
 
-    let sub = lookup(&top.subs, UniCase::ascii(sublevel))?;
-    Some(&EXTS[usize::from(sub.0)..usize::from(sub.1)])
+    let &sub = lookup(&top.subs, UniCase::ascii(sublevel))?;
+    Some(ext_slice(sub))
+}
+
+#[cfg(feature = "rev-map")]
+fn ext_slice((start, end): (u16, u16)) -> &'static [&'static str] {
+    &EXTS[usize::from(start)..usize::from(end)]
 }
 
 #[cfg(all(feature = "rev-map", feature = "phf-map"))]

@@ -66,8 +66,18 @@ fn reverse_lookup_rejects_every_ascii_control_character() {
         let control = char::from(byte);
         for input in [
             format!("{control}text/plain"),
+            format!("  {control}text/plain"),
+            format!("text{control}/plain"),
+            format!("text/{control}plain"),
             format!("text/pl{control}ain"),
+            format!("text/plain{control}"),
+            format!("text/plain  {control};charset=utf-8"),
+            format!("text/plain;{control}"),
             format!("*/{control}"),
+            format!("*/*  {control}"),
+            format!("*/*;{control}"),
+            format!("text/*  {control}"),
+            format!("text/*;charset={control}"),
             format!("text/plain;ignored={control}"),
         ] {
             assert_eq!(get_mime_extensions_str(&input), None, "{input:?}");
@@ -90,4 +100,64 @@ fn reverse_lookup_supports_only_complete_wildcards() {
     assert_eq!(get_mime_extensions(&"*/*".parse().unwrap()), Some(all));
     assert_eq!(get_mime_extensions(&"text/*".parse().unwrap()), Some(text));
     assert_eq!(get_mime_extensions(&"*/plain".parse().unwrap()), None);
+}
+
+#[test]
+fn reverse_lookup_tail_control_scan_matches_full_scan_oracle() {
+    fn oracle(mime_str: &str) -> Option<&'static [&'static str]> {
+        let candidate = mime_str.trim_start_matches(' ');
+        let (top, rest) = candidate.split_once('/')?;
+        let sub_end = rest
+            .bytes()
+            .position(|byte| matches!(byte, b' ' | b';'))
+            .unwrap_or(rest.len());
+        let extensions = get_extensions(top, &rest[..sub_end])?;
+        let tail = rest[sub_end..].trim_start_matches(' ');
+        if (!tail.is_empty() && !tail.starts_with(';'))
+            || mime_str.bytes().any(|byte| byte.is_ascii_control())
+        {
+            return None;
+        }
+        Some(extensions)
+    }
+
+    let prefixes = ["", " ", "   ", "\t", " \r"];
+    let essences = [
+        "text/plain",
+        "TEXT/PLAIN",
+        "image/svg+xml",
+        "text/*",
+        "*/*",
+        "*/plain",
+        "unknown/type",
+        "text/pl\tain",
+        "te\0xt/plain",
+    ];
+    let mids = ["", " ", "   ", "\t", " \n"];
+    let tails = [
+        "",
+        ";",
+        ";charset=utf-8",
+        "; charset=utf-8 ; boundary=abc",
+        ";charset=utf-8\t",
+        ";\0",
+        ";\x7f",
+        "extra",
+        ";param=\"value\"",
+    ];
+
+    for prefix in prefixes {
+        for essence in essences {
+            for mid in mids {
+                for tail in tails {
+                    let input = format!("{prefix}{essence}{mid}{tail}");
+                    assert_eq!(
+                        get_mime_extensions_str(&input),
+                        oracle(&input),
+                        "mismatch for {input:?}"
+                    );
+                }
+            }
+        }
+    }
 }
