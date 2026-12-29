@@ -104,29 +104,105 @@ fn build_forward_map<W: Write>(out: &mut W) {
 }
 
 #[cfg(feature = "rev-map")]
+struct PackedExts {
+    items: Vec<&'static str>,
+    all_len: usize,
+}
+
+#[cfg(feature = "rev-map")]
+impl PackedExts {
+    fn new(all_exts: Vec<&'static str>) -> Self {
+        let all_len = all_exts.len();
+        Self {
+            items: all_exts,
+            all_len,
+        }
+    }
+
+    fn intern(&mut self, slice: &[&'static str]) -> (u16, u16) {
+        assert!(!slice.is_empty(), "reverse extension slice cannot be empty");
+        let pos = if let [only] = slice {
+            self.items[..self.all_len]
+                .binary_search(only)
+                .expect("every extension must appear in sorted ALL_EXTS prefix")
+        } else if let Some(existing) = self
+            .items
+            .windows(slice.len())
+            .position(|window| window == slice)
+        {
+            existing
+        } else {
+            let max_overlap = (slice.len() - 1).min(self.items.len());
+            let overlap = (1..=max_overlap)
+                .rev()
+                .find(|&len| self.items.ends_with(&slice[..len]))
+                .unwrap_or(0);
+            let start = self.items.len() - overlap;
+            self.items.extend_from_slice(&slice[overlap..]);
+            start
+        };
+        let end = pos + slice.len();
+        assert_eq!(&self.items[pos..end], slice);
+        (
+            u16::try_from(pos).expect("reverse extension table start exceeds u16 offsets"),
+            u16::try_from(end).expect("reverse extension table end exceeds u16 offsets"),
+        )
+    }
+}
+
+#[cfg(feature = "rev-map")]
 fn build_rev_map(out: &mut impl Write) {
-    let mut exts = Vec::new();
+    let rev_map = get_rev_map();
+    let all_exts = unique_extensions(MIME_TYPES.iter().map(|&(ext, _)| ext));
+    let mut packed = PackedExts::new(all_exts);
+
+    let top_wildcards: BTreeMap<UniCase<&'static str>, Vec<&'static str>> = rev_map
+        .iter()
+        .map(|(&top, subs)| (top, unique_extensions(subs.values().flatten().copied())))
+        .collect();
+
+    // Intern longer multi-extension lists first so shorter lists can reuse
+    // contiguous sub-slices inside `ALL_EXTS` or top-level wildcard lists.
+    let mut multi_slices: Vec<&[&'static str]> = top_wildcards
+        .values()
+        .chain(rev_map.values().flat_map(|subs| subs.values()))
+        .map(Vec::as_slice)
+        .filter(|slice| slice.len() > 1)
+        .collect();
+    multi_slices.sort_by(|a, b| b.len().cmp(&a.len()).then_with(|| a.cmp(b)));
+    multi_slices.dedup();
+
+    let mut multi_ranges = BTreeMap::new();
+    for slice in multi_slices {
+        multi_ranges.insert(slice, packed.intern(slice));
+    }
+
+    let mut range_for = |slice: &[&'static str]| -> (u16, u16) {
+        if slice.len() > 1 {
+            multi_ranges[slice]
+        } else {
+            packed.intern(slice)
+        }
+    };
+
     let mut tops = Vec::new();
-    for (top, subs) in get_rev_map() {
-        let extensions = unique_extensions(subs.values().flatten().copied());
+    for (top, subs) in &rev_map {
+        let (top_start, top_end) = range_for(&top_wildcards[top]);
         let mut ranges = Vec::new();
-        for (sub, values) in subs {
-            let start = exts.len();
-            exts.extend(values);
-            let end =
-                u16::try_from(exts.len()).expect("reverse extension table exceeds u16 offsets");
+        for (&sub, values) in subs {
+            let (start, end) = range_for(values);
             ranges.push((sub, format!("({start}, {end})")));
         }
         let subs = render_map(ranges);
         tops.push((
-            top,
-            format!("TopLevelExts {{ extensions: &{extensions:?}, subs: {subs} }}"),
+            *top,
+            format!("TopLevelExts {{ extensions: ({top_start}, {top_end}), subs: {subs} }}"),
         ));
     }
     let index = render_map(tops);
     writeln!(out, "static REV_MAPPINGS: Index<TopLevelExts> = {index};").unwrap();
-    writeln!(out, "const EXTS: &[&str] = &{exts:?};").unwrap();
-    write_all_extensions(out);
+    writeln!(out, "static EXTS: &[&str] = &{:?};", packed.items).unwrap();
+    writeln!(out, "const ALL_EXTS_LEN: usize = {};", packed.all_len).unwrap();
 }
 
 #[cfg(all(feature = "rev-map", feature = "phf-map"))]
@@ -157,12 +233,6 @@ fn unique_extensions<'a>(extensions: impl IntoIterator<Item = &'a str>) -> Vec<&
         .collect::<BTreeSet<_>>()
         .into_iter()
         .collect()
-}
-
-#[cfg(feature = "rev-map")]
-fn write_all_extensions<W: Write>(out: &mut W) {
-    let all_exts = unique_extensions(MIME_TYPES.iter().map(|&(ext, _)| ext));
-    writeln!(out, "const ALL_EXTS: &[&str] = &{:?};", all_exts).unwrap();
 }
 
 #[cfg(feature = "rev-map")]
