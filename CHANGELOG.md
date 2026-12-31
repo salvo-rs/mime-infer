@@ -1,5 +1,11 @@
 # Changelog
 
+## 6.0.2
+
+Released on 2026-12-31.
+
+- Deduplicate reverse extension tables and limit control character scanning to the parameter tail. (#49)
+
 ## 6.0.1
 
 Released on 2026-12-27.

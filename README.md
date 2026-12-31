@@ -22,7 +22,7 @@ Uses a static map of known file extension -> MIME type mappings.
 If only `from_ext` or `from_last_extension` is needed, disable the default reverse mappings:
 
 ```toml
-mime-infer = { version = "6.0.1", default-features = false }
+mime-infer = { version = "6.0.2", default-features = false }
 ```
 
 To also select perfect-hash lookup, add `features = ["phf-map"]` to that dependency.
